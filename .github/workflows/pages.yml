@@ -21,6 +21,7 @@ jobs:
       - uses: actions/configure-pages@v5
       - run: python3 -B tools/build.py
       - run: node --check dist/play.js
+      - run: node tools/race.test.cjs
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

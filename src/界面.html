@@ -55,12 +55,7 @@ h1{font:normal clamp(84px,calc(12.8 * var(--u)),235px)/1.12 var(--brush);letter-
 #hud{opacity:0;visibility:hidden;background:linear-gradient(180deg,#1114137a,transparent 18%,transparent 74%,#0b0c0c6e);transition:opacity .35s,visibility .35s}
 #ui[data-state=ride] #hud{opacity:1;visibility:visible}
 #stats{position:absolute;left:4.1%;top:4.3%;line-height:1;display:flex;gap:calc(1.8 * var(--u));align-items:center}
-#stats .scoremost{font:clamp(30px,calc(3.4 * var(--u)),62px)/1 Georgia,"Times New Roman",serif;color:#ffedcd;font-variant-numeric:tabular-nums;letter-spacing:.02em}
 .caption{font:clamp(11px,calc(.98 * var(--u)),18px) var(--small);letter-spacing:.25em;opacity:.88;padding-bottom:.35em}
-#streak{border-left:1px solid #edd8aa88;white-space:nowrap;padding-left:.9em;font:clamp(14px,calc(1.37 * var(--u)),28px) var(--body);color:#ffd695}
-#streak{position:relative;padding-bottom:.19em}
-#decay{position:absolute;display:block;bottom:0;height:2px;background:linear-gradient(90deg,#df572d,#ffdda3);left:.82em;right:0;transform-origin:left;box-shadow:0 0 4px #d35f2d9c}
-#streak strong{font:italic 1.8em Georgia;margin-right:.24em}
 #journey{position:absolute;top:4.6%;left:50%;transform:translateX(-50%);width:23%;text-align:center}
 #section{font-size:clamp(15px,calc(1.4 * var(--u)),27px);letter-spacing:.24em;text-indent:.24em}
 .distance{margin:.56em 0 .4em;height:2px;position:relative;background:#ffe7bb59;box-shadow:0 1px 4px #0004}
@@ -77,15 +72,15 @@ h1{font:normal clamp(84px,calc(12.8 * var(--u)),235px)/1.12 var(--brush);letter-
 #prompt{position:absolute;left:50%;bottom:10%;transform:translateX(-50%);font-size:clamp(15px,calc(1.37 * var(--u)),26px);white-space:nowrap;letter-spacing:.1em;background:linear-gradient(90deg,transparent,#0f0f10aa 19%,#0f0f10aa 81%,transparent);padding:.65em 3em;transition:opacity .3s;text-align:center}
 #hint{position:absolute;bottom:6.5%;right:4%;display:flex;gap:.8em;align-items:center;font:clamp(12px,calc(1 * var(--u)),20px) var(--small)}
 kbd{display:inline-block;min-width:1.94em;text-align:center;border:1px solid #e7dcbdab;color:#fff6dd;border-radius:3px;font:500 .87em var(--small);padding:.26em .45em;background:#080b0b60;letter-spacing:.035em}
-#gain{position:absolute;left:61%;top:36%;transform:rotate(-5deg);text-align:center;opacity:0;font:clamp(28px,calc(3.8 * var(--u)),76px)/1.1 var(--brush);color:#ffe1a6}
+#gain{position:absolute;left:61%;top:30%;translate:-50% 0;transform:rotate(-5deg);text-align:center;opacity:0;font:clamp(28px,calc(3.8 * var(--u)),76px)/1.1 var(--brush);color:#ffe1a6}
 #gain small{display:block;font:500 .38em var(--body);letter-spacing:.13em;margin-top:.5em}
 #gain.loss{color:#ffb393}#gain.show{animation:fly 1.08s ease-out both}
 @keyframes fly{0%{opacity:0;transform:translateY(25px) scale(1.45) rotate(-6deg)}12%{opacity:1;transform:translateY(0) scale(1) rotate(-4deg)}68%{opacity:1}100%{transform:translateY(-42px) rotate(-4deg);opacity:0}}
 #chapter{position:absolute;top:23%;left:50%;transform:translate(-50%,0);opacity:0;font:clamp(35px,calc(4.3 * var(--u)),85px)/1.2 var(--brush);letter-spacing:.15em;white-space:nowrap;text-indent:.15em;transition:opacity .5s}
 #chapter:after{content:'';position:absolute;bottom:-.13em;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,#ecd2a2,transparent)}
-#modal,#results,#instructions,#fail{position:absolute;inset:0;background:radial-gradient(ellipse,#0e111290,#090d0ee6);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;padding:4vh 6vw;gap:min(3vh,34px);text-align:center;z-index:4}
+#modal,#results,#instructions{position:absolute;inset:0;background:radial-gradient(ellipse,#0e111290,#090d0ee6);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;padding:4vh 6vw;gap:min(3vh,34px);text-align:center;z-index:4}
 #modal .primary,#results .primary,#instructions .primary{margin-top:1em}
-#modal .minor,#results .minor,#fail .minor{padding:.4em 1em}
+#modal .minor,#results .minor{padding:.4em 1em}
 h2{font:clamp(44px,calc(5 * var(--u)),96px)/1.2 var(--brush);letter-spacing:.1em;text-indent:.1em}
 .legend{font-size:clamp(12px,calc(1.15 * var(--u)),24px);letter-spacing:.38em;text-indent:.38em;color:var(--gold)}
 #guide{display:grid;grid-template-columns:1fr 1fr;gap:1em 2em;text-align:left;font-size:clamp(14px,calc(1.2 * var(--u)),22px)}
@@ -125,7 +120,7 @@ h2{font:clamp(44px,calc(5 * var(--u)),96px)/1.2 var(--brush);letter-spacing:.1em
  #prompt{bottom:26%;font-size:13px}#tools{gap:6px}#journey{width:21%}#streak{padding-left:.46em}#home{left:9%}
 }
 @media (max-height:560px){
- #modal,#results,#instructions,#fail{padding:2vh 5vw;gap:2.3vh}h2{font-size:34px}
+ #modal,#results,#instructions{padding:2vh 5vw;gap:2.3vh}h2{font-size:34px}
  #guide,#rules,#credits{font-size:13px;line-height:1.5}
  #guide{gap:.6em 1.5em}#tally{padding:.55em .8em}#tally b{font-size:1.35em}#total{font-size:38px}
  .primary{padding:.6em 1em;min-width:154px;font-size:16px}#modal .primary,#results .primary,#instructions .primary{margin-top:.28em}
@@ -154,33 +149,36 @@ __BATTLE__
 <symbol id="ir" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
 <symbol id="ig" viewBox="0 0 24 24"><path d="M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14M5 9h4m6 0h4M5 12h4m6 0h4"/></symbol>
 </defs></svg>
-<canvas id="view" aria-label="踏尘，雁回关三维骑行场景"></canvas>
+<canvas id="view" aria-label="踏尘，雁回关七骑竞逐"></canvas>
 <div id="ui" data-state="load">
  <div id="veil"></div><div id="fx"></div>
  <div id="home" class="layer">
   <div class="logo"><h1>踏尘</h1><span class="seal">雁回关</span></div>
-  <div class="rubric">三关逐骑</div>
-  <div id="schools" role="group" aria-label="选择起手流派">
-   <button data-school="0" aria-pressed="true">归鸿</button>
-   <button data-school="1" aria-pressed="false">饮霞</button>
-   <button data-school="2" aria-pressed="false">破阵</button>
-  </div><div id="choiceText">远程连袭 · 第三式穿透敌阵</div>
-  <button id="start" class="primary">策马启程<svg><use href="#ir"/></svg></button>
-  <button id="guideBtn" class="minor"><svg><use href="#ig"/></svg>驭马诀</button>
+  <div class="rubric">七骑争关</div>
+  <div id="sub">并骑近战　·　率先冲线</div>
+  <button id="start" class="primary">开始竞逐<svg><use href="#ir"/></svg></button>
+  <button id="guideBtn" class="minor"><svg><use href="#ig"/></svg>竞逐要诀</button>
  </div>
  <div id="footer"><button id="creditBtn">制作与鸣谢</button><span class="desktop"><kbd>Enter</kbd> 启程</span></div>
  <div id="hud" class="layer">
-  <div id="stats"><div><div class="caption">得分</div><div id="score" class="scoremost">0</div></div><div id="streak" hidden><strong id="combo">2</strong>连击<i id="decay"></i></div></div>
-  <div id="duelbar" hidden><div class="duelhead"><b id="opName"></b><span id="gateLeft"></span></div><div class="meter"><i id="opHealth"></i></div><span id="opStatus"></span></div>
-  <div id="vital"><div>气血　<span id="hpLeft"></span></div><div class="meter"><i id="health"></i></div></div>
-  <div id="styleHud"><div><b id="styleTitle"></b> <span id="styleTip"></span></div>
-   <div class="meter"><i id="focus"></i></div><div><span id="ultimateName"></span>　<span id="focn"></span></div>
+  <div id="targets"></div>
+  <div id="stats">
+   <div id="standing"><span class="caption">名次</span><strong id="place">5</strong><span id="riders">/ 7</span></div>
+   <div id="tallyBox"><div class="caption">得分</div><span id="score">0</span></div>
   </div>
-  <div id="skillword"><div id="artName"></div><div id="artSub"></div></div>
+  <div id="vital"><span>稳鞍</span> <i id="pip0"></i><i id="pip1"></i><i id="pip2"></i></div>
   <div id="journey"><div id="section">丹枫古道</div><div class="distance"><i class="stop" style="left:34%"></i><i class="stop" style="left:66%"></i><div id="route"></div></div><div id="remain"></div></div>
   <div id="velocity"><span id="speed">0</span><span class="unit">km/h</span><div id="charge"><div id="energy"></div></div><div id="boostLabel">疾驰</div></div>
-  <div id="hint"><kbd>A D</kbd>移位 <kbd>空格</kbd>跳跃 <kbd>Shift</kbd>疾驰 <kbd>J</kbd>连招 <kbd>K</kbd><span id="flyLabel">离鞍</span> <kbd>L</kbd>绝技 <kbd>E</kbd>换式 <kbd>H</kbd>说明</div>
-  <div id="touch"><div><button data-key="KeyA" aria-label="左移"><svg style="transform:rotate(180deg)"><use href="#ir"/></svg></button><button data-key="KeyD" aria-label="右移"><svg><use href="#ir"/></svg></button><button data-key="ShiftLeft">疾驰</button></div><div class="fight"><button data-key="KeyE">换式</button><button data-key="KeyK" id="touchFly">离鞍</button><button data-key="KeyL" id="touchUlt">绝技</button><button data-key="Space">跳跃</button><button data-key="KeyJ" id="touchAttack">连招</button></div></div>
+  <div id="hint"><kbd>A D</kbd>移位 <kbd>Shift</kbd>疾驰 <kbd>S</kbd>收缰 <kbd>空格</kbd>跳跃</div>
+  <div id="hand"><div id="lKey"><kbd>J</kbd>左击</div><div id="rKey"><kbd>K</kbd>右击</div><div><kbd>L</kbd><span id="guardLabel">俯身</span></div></div>
+  <div id="touch">
+   <div class="steer"><button data-key="KeyS">收缰</button><button data-key="ShiftLeft">疾驰</button>
+    <button data-key="KeyA" aria-label="左移"><svg style="transform:rotate(180deg)"><use href="#ir"/></svg></button>
+    <button data-key="KeyD" aria-label="右移"><svg><use href="#ir"/></svg></button></div>
+   <div class="fight"><button data-key="Space">跳跃</button><button data-key="KeyL" id="touchGuard">俯身</button>
+    <button data-key="KeyJ" id="lTouch">左击</button><button data-key="KeyK" id="rTouch">右击</button>
+   </div>
+  </div>
   <div id="prompt"></div><div id="gain"></div>
  </div>
  <div id="tools">
@@ -193,30 +191,33 @@ __BATTLE__
   <button id="full" class="tool" aria-label="全屏" title="全屏 · F"><svg><use href="#if"/></svg></button>
   <button id="pause" class="tool" title="暂停 · Esc" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg></button>
  </div>
- <div id="chapter"></div>
+ <div id="chapter"></div><div id="count"></div>
  <div id="modal" role="dialog" aria-modal="true" aria-label="暂停" hidden>
   <div class="legend">踏尘 · 雁回关</div><h2>暂停</h2>
   <button id="resume" class="primary">继续前行<svg><use href="#ir"/></svg></button>
-  <button id="helpPause" class="minor">驭马诀</button><button id="retryPause" class="minor">重新启程</button><button id="backPause" class="minor">返回首页</button>
- </div>
- <div id="fail" role="dialog" aria-modal="true" aria-label="本关失利" hidden>
-  <div class="legend" id="lostAt"></div><h2 id="lostWhy"></h2><div id="lostAdvice"></div>
-  <button id="retryFail" class="primary">本关重试<svg><use href="#ir"/></svg></button>
-  <button id="backFail" class="minor">返回首页</button>
+  <button id="helpPause" class="minor">竞逐要诀</button><button id="retryPause" class="minor">重新启程</button><button id="backPause" class="minor">返回首页</button>
  </div>
  <div id="results" role="dialog" aria-modal="true" aria-label="抵达雁回关" hidden>
-  <div class="legend" id="rank">雁回关</div><h2>抵达雁回关</h2>
+  <div class="legend" id="rank">雁回关</div><h2 id="resultTitle">抵达雁回关</h2>
   <div id="total"></div><div id="record"></div>
-  <div id="battleTally"></div><div id="tally"><div>撞飞敌人<b id="hits"></b></div><div>最高连击<b id="chain"></b></div><div>极速 km/h<b id="top"></b></div><div>用时<b id="time"></b></div></div>
+  <div id="raceOrder"></div>
+  <div id="battleTally"></div>
+  <div id="tally"><div>接触命中<b id="hits"></b></div><div>击落对手<b id="chain"></b></div><div>极速 km/h<b id="top"></b></div><div>最高连击<b id="time"></b></div></div>
   <button class="primary" id="again">再战一程<svg><use href="#ir"/></svg></button>
   <button class="minor" id="back">返回首页</button>
  </div>
  <div id="instructions" hidden role="dialog" aria-modal="true">
-  <div class="legend">踏尘 · 雁回关</div><h2 id="instTitle">驭马诀</h2>
-  <div id="rules">战马自动前行。撞飞红标敌人提速，越过木障，在每道关口前击败守将。<br>按住连招打出三式，途中换式强化下一击。远用归鸿，近用饮霞回血，破阵突进护体。<br>红带亮起时横移或离鞍，闪避后反击。蓄满释放绝技。被识破时换式或离鞍破防。</div>
-  <div id="fingerGuide">左手移位和疾驰，右手按住连招，点换式切换流派。<br>点离鞍飞身追击，再点一次提前回马。横屏视野更宽。</div>
-  <div id="guide"><div><span><kbd>J</kbd></span>按住连招</div><div><span><kbd>K</kbd></span>离鞍 / 回马</div><div><span><kbd>E</kbd> / <kbd>1 2 3</kbd></span>切换流派</div><div><span><kbd>L</kbd></span>释放绝技</div><div><span><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span>左右移动</div><div><span><kbd>空格</kbd></span>跳跃</div><div><span><kbd>Shift</kbd> / <kbd>W</kbd></span>按住疾驰</div><div><span><kbd>C</kbd></span>切换镜头</div><div><span><kbd>T</kbd></span>切换时辰</div><div><span><kbd>M</kbd> / <kbd>F</kbd></span>声音 / 全屏</div><div><span><kbd>Esc</kbd> / <kbd>P</kbd></span>暂停 / 继续</div><div><span><kbd>H</kbd></span>驭马诀</div></div>
-  <div id="credits" hidden>原创骑战游戏 · 踏尘<br>马匹模型与动画 <a href="https://vinish.dev/free-3d-models/horses" target="_blank" rel="noreferrer">Friesian Horse · vinish.dev</a>（2026-11-22）<br><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · 已调整材质，增配鞍具和缰绳，混合动作<br>环境摄影与纹理 <a href="https://polyhaven.com/" target="_blank" rel="noreferrer">Poly Haven</a> · CC0<br>渲染 <a href="https://threejs.org/" target="_blank" rel="noreferrer">Three.js</a> · 题字 <a href="https://github.com/googlefonts/mashanzheng" target="_blank" rel="noreferrer">马善政毛笔楷书</a><br>角色、地形、建筑、布料动画、音效与玩法由本项目制作。<br><a href="https://github.com/506218109-oss/tachen-game/blob/main/CREDITS.md" target="_blank" rel="noreferrer">查看完整署名与许可</a></div>
+  <div class="legend">踏尘 · 雁回关</div><h2 id="instTitle">竞逐要诀</h2>
+  <div id="rules">七骑同场，率先冲线获胜。战马自动跑，跟在前马身后恢复马力，疾驰超车。<br>并排时看对手头顶的金色提示，朝他那侧出手。横移侧撞也能得分、提速。<br>对手抬手时俯身闪避，遇到木障跳跃或绕行。稳鞍耗尽会落马，随后自动回鞍。</div>
+  <div id="fingerGuide">左手移位、疾驰和收缰，右手左击、右击、俯身和跳跃。<br>按住同侧攻击可以连击，横屏更容易看清两侧骑手。</div>
+  <div id="guide">
+   <div><span><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd></span>左右移动</div><div><span><kbd>J</kbd> / <kbd>K</kbd></span>左击 / 右击</div>
+   <div><span><kbd>Shift</kbd> / <kbd>W</kbd></span>按住疾驰</div><div><span><kbd>L</kbd></span>俯身闪避</div>
+   <div><span><kbd>S</kbd> / <kbd>↓</kbd></span>收缰减速</div><div><span><kbd>空格</kbd></span>跳过木障</div>
+   <div><span><kbd>C</kbd></span>切换镜头</div><div><span><kbd>T</kbd></span>切换时辰</div>
+   <div><span><kbd>M</kbd> / <kbd>F</kbd></span>声音 / 全屏</div><div><span><kbd>Esc</kbd> / <kbd>H</kbd></span>暂停 / 说明</div>
+  </div>
+  <div id="credits" hidden>踏尘 · 七骑争关<br>马匹模型与动画 <a href="https://vinish.dev/free-3d-models/horses" target="_blank" rel="noreferrer">Friesian Horse · vinish.dev</a>（2026-11-22）<br><a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> · 已调整材质，增配鞍具和缰绳，混合动作<br>环境摄影与纹理 <a href="https://polyhaven.com/" target="_blank" rel="noreferrer">Poly Haven</a> · CC0<br>渲染 <a href="https://threejs.org/" target="_blank" rel="noreferrer">Three.js</a> · 题字 <a href="https://github.com/googlefonts/mashanzheng" target="_blank" rel="noreferrer">马善政毛笔楷书</a><br>骑手由程序建模。造型参考《影之刃零》概念美术，非官方作品。<br><a href="https://github.com/506218109-oss/tachen-game/blob/main/CREDITS.md" target="_blank" rel="noreferrer">查看完整署名与许可</a></div>
   <button id="close" class="primary">返回</button>
  </div>
 </div>

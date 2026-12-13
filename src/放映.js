@@ -91,7 +91,7 @@ const program=new T.ShaderMaterial({uniforms:frame,depthWrite:false,depthTest:fa
 const quad=mesh(composite,new T.PlaneGeometry(2,2),program,0,0,0,false);quad.frustumCulled=false;
 function fit(){
  width=max(1,window.innerWidth);height=max(1,window.innerHeight);
- const asp=width/height,px=min(window.devicePixelRatio||1,baseResolution,sqrt((touch?1.74:2.57)*1e6/(width*height)));
+ const asp=width/height,px=min(window.devicePixelRatio||1,baseResolution,sqrt((touch?1.52:2.43)*1e6/(width*height)));
  pixel=min(1.6,max(.41,px));renderer.setPixelRatio(pixel);renderer.setSize(width,height,false);
  const rw=renderer.domElement.width,rh=renderer.domElement.height;
  camera.aspect=asp;camera.updateProjectionMatrix();target.setSize(rw,rh);
@@ -102,43 +102,41 @@ function resetLens(){battleLens=camSmooth=camBlend=fastLens=camRoll=shake=0;home
 function lens(dt){
  const t=worldClock.t,m=state==='pause'?beforePause:state;
  const tMode=state==='pause'?pauseMark:modeTime,small=clamp((1.47-camera.aspect)/.66);
- let home=m==='home'?1:m==='intro'?1-smooth(.018,2.31,tMode):0;
+ let home=m==='home'?1:m==='intro'?1-smooth(.018,2.28,tMode):0;
  let end=m==='finish'?smooth(.05,3.74,tMode):m==='final'?1:0;
  camSmooth=damp(camSmooth,x,8.73,dt);
  camBlend=damp(camBlend,camMode===1?1:0,4.31,dt);
  lastCamera=damp(lastCamera,camMode===2?1:0,4.31,dt);
  fastLens=damp(fastLens,clamp((speed-15)/15+(dashing?.22:0)),3.65,dt);
  const air=smooth(0,1.5,alt),bob=sin(motions.Gallop.time/.5*TAU);
- const lift=3.15+.46*small+1.13*camBlend-1.053*lastCamera+.36*air+.026*bob*speedRatio;
- const behind=6.14+camBlend*1.37-lastCamera*1.28+fastLens*.53+.66*small;
+ const lift=3.21+.72*small+1.13*camBlend-1.053*lastCamera+.36*air+.026*bob*speedRatio;
+ const behind=6.14+camBlend*1.37-lastCamera*1.28+fastLens*.53+.94*small;
  const sway=sin(t*.43)*.42+sin(t*.92)*.081;
- let lateral=-.43+sway-.041*vx+kick*hitSide*.64;
+ let lateral=-.08+sway*.58-.041*vx+kick*hitSide*.35;
  lateral=mix(lateral,0,camBlend);lateral=mix(lateral,-2.11+.38*sin(.64*t),lastCamera);
  let dist=behind-kick*.49;
  let baseFov=51.6+camBlend*4.8-lastCamera*4.2+8.23*fastLens+1.21*air+small*10.6;
  let pos=at(s-dist,clamp(camSmooth*.889+lateral,-3.73,3.73),lift);
  let aim=at(s+6.23,camSmooth*.55+lean*.52,1.19-.46*camBlend+.36*lastCamera+alt*.27);
- battleLens=damp(battleLens,duel&&!duel.defeat?1:0,3.7,dt);
- const launch=combat.air?sin(PI*clamp(combat.air.t/1.4)):0;
- const special=combat.ult?sin(PI*clamp(combat.ult.t/1.33)):0;
+ const p=race.player,act=gesture(p);
+ const neighbor=race.riders.some(b=>b.id&&abs(b.s-s)<2.9&&abs(b.x-x)<2.91&&!b.down);
+ battleLens=damp(battleLens,neighbor?1:0,3.74,dt);
+ const special=p.down?smooth(0,.42,p.down)*(1-smooth(2.36,2.76,p.down)):0;
  if(!home&&!end){
-  pos.y+=1.12*battleLens+.41*launch-.36*special;
-  pos.x+=(-1.56*battleLens+.59*launch+special*.81)*(1-small*.6)*(1-lastCamera);
-  pos.x=clamp(pos.x,routeX(s-dist)-4.32,routeX(s-dist)+4.32);
-  pos.z+=.53*battleLens-.37*special;
-  aim.y+=.29*battleLens+.91*launch+.34*special;
-  if(duel&&!duel.defeat)aim.x+=clamp(duel.x-x,-4.1,4.1)*battleLens*(.31+small*.18);
-  baseFov+=battleLens*3.79+launch*2.7+special*5;
+  pos.y+=.38*battleLens+.71*special;
+  pos.z+=.31*battleLens+1.32*special;
+  aim.x-=act.sign*act.power*.55*(1-.44*small);
+  aim.x+=special*.65*p.hitSide;
+  aim.y+=.07*battleLens-.27*special;
+  baseFov+=battleLens*(2.71+4*small)+special*4;
  }
  if(home>0){
-  const pitch=-1.949+.103*sin(.21*t+.36);
-  const a=mix(-.056,pitch,home),r=mix(behind,5.096+.195*cos(t*.41)+small*.66,home);
-  const elev=mix(lift,1.38+.116*sin(t*.49)+small*.09,home);
-  pos=at(s-r*cos(a),r*sin(a),elev);
-  const focus=at(s+.94*(1-small),.39*(1-small),1.45+small*1.08);
-  // 绕马的前半程先收回题字留白，再把视点送到道路远方，避免侧向掠过目标。
-  aim.lerp(at(s,0,1.54),smooth(0,.78,home));aim.lerp(focus,smooth(.46,1,home));
-  baseFov=mix(baseFov,38.1+small*21,home);
+  const pitch=-2.405+.21*sin(t*.192+.49)+.11*small;
+  const a=mix(-.056,pitch,home),r=mix(behind,3.78+.162*cos(t*.36)+small*1.46,home);
+  pos=at(s-r*cos(a),r*sin(a),mix(lift,1.777+.089*sin(t*.69)+.16*small,home));
+  const focus=at(s+.96*(1-small)+small*.546,.36*(1-small),1.882+small*.97);
+  aim.lerp(at(s,0,1.78),smooth(0,.78,home));aim.lerp(focus,smooth(.46,1,home));
+  baseFov=mix(baseFov,32.81+small*25.8,home);
  }
  if(end>0){
   const a=end*2.57;
@@ -157,7 +155,7 @@ function lens(dt){
  camRoll=damp(camRoll,lean*.026+hitSide*kick*.028,7.31,dt);
  camera.rotateZ(camRoll);camera.updateMatrixWorld(true);
  homeAngle=home;
- frame.frustumSlope.value=Math.tan(camera.fov*PI/360);frame.closeUp.value=max(home,end*.58);frame.focusDist.value=camera.position.distanceTo(at(s,x,1.42));
+ frame.frustumSlope.value=Math.tan(camera.fov*PI/360);frame.closeUp.value=max(home,end*.58);frame.focusDist.value=camera.position.distanceTo(at(s+.24*home,x,1.48+.64*home));
  frame.drive.value=clamp(fastLens*.74+kick*.94);frame.flare.value=flash;
  frame.bars.value=min(.046,(1-small)*.067)*max(special*.46,m==='intro'?sin(PI*clamp(tMode/2.45)):0,m==='finish'?sin(PI*clamp(tMode/4.19)):0);
 }
@@ -173,9 +171,9 @@ function projectFrame(){
 function showGuide(open,credits=false){
  helpOpen=open;$('instructions').hidden=!open;
  for(const name of ['rules','guide','fingerGuide'])$(name).hidden=credits;
- $('credits').hidden=!credits;$('instTitle').textContent=credits?'踏尘':'驭马诀';
- $('instructions').setAttribute('aria-label',credits?'制作与鸣谢':'驭马诀');
- if(open){$('close').focus({preventScroll:true});keys.clear();jumpBuffer=0}
+ $('credits').hidden=!credits;$('instTitle').textContent=credits?'踏尘':'竞逐要诀';
+ $('instructions').setAttribute('aria-label',credits?'制作与鸣谢':'竞逐要诀');
+ if(open){$('close').focus({preventScroll:true});clearKeys()}
  else if(document.activeElement instanceof HTMLElement)document.activeElement.blur();
 }
 function switchDay(n){
@@ -202,7 +200,7 @@ function changeLens(){
  toast(['追风 · 跟随','长空 · 高位','贴身 · 侧追'][camMode],1.3);playEvent('tap');
 }
 const actions={
- cameraBtn:changeLens,retryFail:resumeCheckpoint,backFail:home,
+ cameraBtn:changeLens,
  start:()=>startRun(),guideBtn:()=>showGuide(true),creditBtn:()=>showGuide(true,true),
  helpPause:()=>showGuide(true),close:()=>showGuide(false),resume:pauseGame,pause:pauseGame,
  day:()=>switchDay(0),dusk:()=>switchDay(1),sound:toggleSound,full:fullscreen,
@@ -211,16 +209,16 @@ const actions={
 for(const [id,action] of Object.entries(actions))$(id).addEventListener('click',e=>{e.currentTarget.blur();action()});
 $('sound').setAttribute('aria-pressed','true');
 if(!document.fullscreenEnabled)$('full').hidden=true;
-document.querySelectorAll('[data-school]').forEach(el=>el.addEventListener('click',()=>{el.blur();switchSchool(+el.dataset.school)}));
-const controls=['KeyJ','KeyK','KeyL','KeyE','Digit1','Digit2','Digit3','KeyA','KeyD','KeyW','ArrowLeft','ArrowRight','ArrowUp','ShiftLeft','ShiftRight','Space'];
+const controls=['KeyJ','KeyK','KeyL','KeyA','KeyD','KeyW','KeyS','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','ShiftLeft','ShiftRight','Space'];
 function control(code,down){
  if(!down){keys.delete(code);return}
- if(helpOpen)return;
- if(state==='home'){if(code==='KeyE'||code.startsWith('Digit'))actionInput(code);return}
- if(state!=='ride'&&state!=='intro')return;
- if(!keys.has(code))actionInput(code);
- if(code==='Space'&&!keys.has(code))jumpBuffer=.164;
+ if(helpOpen||state!=='ride'&&state!=='intro'||keys.has(code))return;
  keys.add(code);
+ if(state!=='ride')return;
+ if(code==='KeyJ')race.move(-1);
+ if(code==='KeyK')race.move(1);
+ if(code==='KeyL')race.guard();
+ if(code==='Space')race.jump();
 }
 window.addEventListener('keydown',e=>{
  if(e.isComposing||e.altKey||e.metaKey||e.ctrlKey)return;
@@ -236,8 +234,8 @@ window.addEventListener('keydown',e=>{
  if(c==='KeyC'){changeLens();return}
  if(c==='KeyH'&&state!=='finish'&&state!=='final'){if(state==='ride'||state==='intro')pauseGame();showGuide(true);return}
  if(c==='Enter'||c==='Space'&&['home','final'].includes(state)){
-  if(state==='lost')resumeCheckpoint();else if(state==='home')startRun();else if(state==='final')startRun(true);else if(state==='pause')pauseGame();
-  else if(state==='intro'&&c==='Enter'){speed=14;changeState('ride');chapter(0);toast('迎面撞飞红标敌人 · 连击提速',3);snap=true}
+  if(state==='home')startRun();else if(state==='final')startRun(true);else if(state==='pause')pauseGame();
+  else if(state==='intro'&&c==='Enter'){go();snap=true}
   return;
  }
  if(c==='Escape'||c==='KeyP'){pauseGame();return}
@@ -270,13 +268,13 @@ let then=performance.now(),redraw=true,frameSum=0,frameCnt=0,lastPaint=0,avgFps=
 function simulate(dt){
  // 分小步判断是否越过目标，避免高速时在两帧之间穿过敌人或木障。
  let elapsed=0;
- if(state!=='pause'&&state!=='final'&&state!=='lost'&&!helpOpen){
+ if(state!=='pause'&&state!=='final'&&!helpOpen){
   const count=max(1,Math.ceil(dt*120));for(let i=0;i<count;i++)elapsed+=updateProgress(dt/count);
  }
  if(elapsed>0||redraw){
   animateMount(elapsed,s,x,vx,speed,alt,vz,turn,lean,stun);
-  if(elapsed>0){footfall();particles(elapsed);showActors()}
-  drawRival(elapsed);lens(elapsed);tickArts(elapsed);updateRoad(s,homeAngle);setHud();
+  if(elapsed>0){footfall();particles(elapsed)}showActors();
+  drawPack(elapsed);lens(elapsed);drawTags();updateRoad(s,homeAngle);setHud();
  }
  soundtrack(dt);
  lighting(dt,s,homeAngle,smooth(545,655,s)*(1-smooth(1140,1240,s)));
@@ -284,7 +282,7 @@ function simulate(dt){
 function tick(now){
  const gap=max(0,(now-then)*.001);then=now;
  if(document.hidden){requestAnimationFrame(tick);return}
- const frozen=state==='pause'||state==='final'||state==='lost'||helpOpen;
+ const frozen=state==='pause'||state==='final'||helpOpen;
  if(!frozen||redraw||abs(targetTime-dayTime)>.0001){
   const dt=min(.094,gap);
   simulate(dt);projectFrame();redraw=false;

@@ -46,7 +46,7 @@ const guardTorso=actorPart(g=>{
  oval(g,gilt,0,.04,.17,.058,.063,.018,true);
  oval(g,red,0,.482,0,.193,.071,.147);
  oval(g,blackPaint,0,.635,.018,.127,.163,.127);
- // 朱衣傀卫以古铜面具和红色冠缨区别于骑手
+ // 巡骑戴斗笠，便于从侧面判断朝向
  oval(g,rim,0,.626,.078,.107,.132,.083);
  for(let k of [-1,1]){
   oval(g,blackPaint,k*.049,.651,.148,.04,.021,.013,true).rotation.z=k*.35;
@@ -88,23 +88,17 @@ for(let k of [-1,1]){
   oval(g,ink,c.x,c.y,c.z,.075,.085,.076,true);
  }));
 }
-const markerTex=painting(128,128,(q,w,h)=>{
- q.lineWidth=6;q.strokeStyle='#ffc79e';q.fillStyle='#be1c12';
- q.shadowBlur=8;q.shadowColor='#ae1002';q.beginPath();q.moveTo(64,115);q.lineTo(15,46);q.lineTo(64,13);q.lineTo(113,46);q.closePath();q.fill();q.stroke();
- q.strokeStyle='#ffebd0';q.lineWidth=9;q.beginPath();q.moveTo(42,49);q.lineTo(64,74);q.lineTo(86,49);q.stroke();
-});
-const markerMat=new T.SpriteMaterial({map:markerTex,color:0xffffff,transparent:true,depthTest:true,depthWrite:false,fog:false});
-function guard(){
- const root=group(scene),body=group(root),tor=guardTorso.clone(),legs=[],arms=[];
+// 同场竞技的骑手只在马背上出现，每名骑手使用可独立旋转的躯干和四肢。
+function saddleRider(parent){
+ const root=group(parent),body=group(root),tor=guardTorso.clone(),legs=[],arms=[];
  body.add(tor);
  for(let i=0;i<2;i++){
-  const k=i*2-1,l=guardLegs[i].clone(),a=guardArms[i].clone();l.position.set(k*.102,.014,0);a.position.set(k*.222,.387,0);legs.push(l);arms.push(a);body.add(l,a);
+  const k=i*2-1,l=guardLegs[i].clone(),a=guardArms[i].clone();
+  l.position.set(k*.117,.01,0);a.position.set(k*.222,.387,0);
+  legs.push(l);arms.push(a);root.add(l);body.add(a);
  }
- const mark=new T.Sprite(markerMat);root.add(mark);mark.position.y=2.16;
- const shade=shadowBlob(root,1.28,.97,.043,contactMaterial.clone());root.visible=false;
- return {root,body,tor,legs,arms,mark,shade};
+ return {root,body,tor,legs,arms};
 }
-const guards=Array.from({length:9},guard);
 function barricade(g){
  const stripe=std(0xd98f32),clothLight=std(0xf8ddae);
  for(const k of [-1,1]){
@@ -121,20 +115,9 @@ function barricade(g){
  for(let k of [-1,1])for(let i=-1;i<=1;i++)beam(g,clothLight,V(i*.674,.762,.09),V(i*.674+k*.192,.534,.09),.068,.038);
 }
 const fenceProto=build(null,barricade);
-const barriers=Array.from({length:6},()=>{
+const barriers=Array.from({length:9},()=>{
  let o=fenceProto.clone();scene.add(o);o.visible=false;return o;
 });
-const course=[];
-function row(s,xs,kind='enemy'){for(let x of xs)course.push({s,x,kind,seed:rand(0,TAU),done:false,hit:false})}
-// 开局留出熟悉时间，中段练习绕行，越过整排木障的落点处保证留有余地。
-[
- [49,0],[85,-2.7],[122,-2.7,2.7],[180,0],[211,2.75],[248,0,-2.8],[285,-2.8],[338,2.67],[363,0],[405,0,2.7],[452,-2.75],[491,0],[517,2.74],[574,-2.72,0],
- [636,0],[670,2.75],[695,2.75],[720,0],[774,-2.8],[801,0,2.74],[831,0],[871,-2.68],[920,0,2.72],[951,0],[983,0],[1039,-2.74],[1065,-2.74,2.74],[1094,0],[1122,2.74],[1178,0],
- [1215,0],[1245,2.72],[1275,0],[1303,-2.74,2.74],[1357,-2.72],[1383,0],[1416,2.72],[1456,-2.72,0],[1485,-2.73],[1540,2.68],[1569,0],[1601,-2.74,2.74],[1631,0],[1688,2.77],[1713,0],[1737,-2.74],[1761,0],[1785,0]
-].forEach(([s,...xs])=>row(s,xs));
-for(const [s,...xs] of [[151,-2.74],[311,-2.66,0],[430,0,2.7],[545,-2.69,0,2.69],[748,0,2.7],[895,-2.72,0],[1010,-2.69,0,2.69],[1148,2.69,0],[1330,0,2.69],[1437,2.69],[1510,-2.69,0,2.69],[1658,-2.69,0]])row(s,xs,'barrier');
-course.sort((a,b)=>a.s-b.s);
-const totalTargets=course.filter(e=>e.kind==='enemy').length;
 const dustMap=painting(128,128,(q,w,h)=>{
  for(let i=0;i<42;i++){
   const x=rand(31,97),y=rand(34,94),r=rand(9,32);
@@ -175,90 +158,108 @@ function particles(dt){
   c.o.scale.setScalar(c.size*(.48+1.9*u));c.o.material.rotation+=dt*.51;
  }
 }
-const keys=new Set();
+const keys=new Set(),held=(...ids)=>ids.some(code=>keys.has(code));
 let state='load',beforePause='ride',helpOpen=false,camMode=0;
 let s=0,x=0,vx=0,speed=0,alt=0,vz=0,lean=0,turn=0,timer=0,modeTime=0;
-let energy=60,exhaust=false,dashing=false,power=0,stun=0,kick=0,slam=0,flash=0,slow=0;
-let score=0,chain=0,highChain=0,knocks=0,topSpeed=0,mistakes=0,comboLife=0,stage=0,chapterLife=0,quickHint='',quickLife=0,jumpBuffer=0;
-let currentBest=0,canSave=true,hitSide=0,lastHoof=-1;
-const stages=['丹枫古道','栖云长桥','雁回关'],scoreFmt=n=>Math.round(n).toLocaleString('en-US');
-try{currentBest=Number(localStorage.getItem('tachen.yan.v2'))||0}catch{canSave=false}
-const changeState=m=>{
+let dashing=false,kick=0,slam=0,flash=0,slow=0,stun=0;
+let stage=0,chapterLife=0,quickHint='',quickLife=0,race,hitSide=0,lastHoof=-1,runId=0;
+const stages=['丹枫古道','栖云长桥','雁回关'],onGlass=()=>touch||innerWidth<=820;
+const scoreFmt=n=>Math.round(n).toLocaleString('zh-CN');
+const clockFmt=n=>floor(n/60)+'′'+String(floor(n%60)).padStart(2,'0')+'″'+String(floor(100*n)%100).padStart(2,'0');
+const placeText=['','第一','第二','第三','第四','第五','第六','第七'];
+function put(id,v){const node=$(id),txt=String(v);if(node.textContent!==txt)node.textContent=txt}
+function changeState(m){
  state=m;ui.dataset.state=m;modeTime=0;
  $('modal').hidden=m!=='pause';$('results').hidden=m!=='final';
-};
+}
+function clearKeys(){
+ keys.clear();clearTouch();
+ if(race){race.player.attackQ=race.player.jumpWait=0}
+}
 function resetGame(){
  s=x=vx=speed=alt=vz=lean=turn=timer=modeTime=0;
- energy=65;dashing=false;exhaust=false;power=stun=kick=slam=flash=slow=0;
- score=chain=highChain=knocks=topSpeed=mistakes=comboLife=stage=chapterLife=quickLife=jumpBuffer=0;
+ dashing=false;kick=slam=flash=slow=stun=0;stage=chapterLife=quickLife=0;
  lastHoof=-1;hitSide=0;speedRatio=0;
- for(const f of course){f.hit=f.done=false;f.flight=0}
  for(const c of [...clouds,...grit])c.o.visible=false;
  mixer.stopAllAction();Object.entries(motions).forEach(([n,a])=>{a.reset().setEffectiveWeight(n==='Idle'?1:0).play()});
  $('chapter').style.opacity=0;$('gain').className='';$('gain').replaceChildren();$('fx').style.opacity=0;$('prompt').style.opacity=0;
- keys.clear();clearTouch();initCombat();updateSchool();showGuide(false);setHud();resetLens();
+ race=makeRace(pathLength,42+runId*529);clearKeys();hidePack();showGuide(false);resetLens();redraw=true;
 }
 function startRun(again=false){
- unlockSound();resetGame();changeState(again?'ride':'intro');
- if(again){speed=14;toast('撞飞红标敌人 · 连击提速',3.5);chapter(0)}
+ unlockSound();resetGame();runId++;
+ changeState('intro');modeTime=again?1.96:0;
  playEvent('begin');
 }
-function home(){
- resetGame();changeState('home');camMode=0;resetLens();showActors();
+function go(){
+ if(state!=='intro')return;
+ race.start();changeState('ride');speed=race.player.speed;
+ toast(onGlass()?'并排时点左击或右击':'并排时按 J 左击 · K 右击',3.6);
 }
+function home(){changeState('home');resetGame();camMode=0;setHud()}
+let pauseMark=0;
 function pauseGame(){
  if(helpOpen){showGuide(false);return}
  if(state==='pause'){const t=pauseMark;changeState(beforePause);modeTime=t;unlockSound();return}
  if(state!=='ride'&&state!=='intro')return;
- beforePause=state;pauseMark=modeTime;changeState('pause');keys.clear();jumpBuffer=0;clearTouch();
+ beforePause=state;pauseMark=modeTime;changeState('pause');clearKeys();
 }
-let pauseMark=0;
 function chapter(i){
- if(i>0&&stage!==i)checkpoint(i);
- stage=i;$('chapter').textContent=stages[i];chapterLife=2.6;
+ stage=i;put('chapter',stages[i]);chapterLife=1.94;
 }
 function toast(msg,seconds=1.7){quickHint=msg;quickLife=seconds}
-function displayImpact(label,sub,positive){
- const el=$('gain');el.style.left=positive&&hitSide>0?'29%':'63%';el.replaceChildren();el.append(document.createTextNode(label));
+function impact(label,sub,side=1,bad=false){
+ const el=$('gain');el.style.left=side<0?'26%':'74%';el.replaceChildren();el.append(document.createTextNode(label));
  const text=document.createElement('small');text.textContent=sub;el.append(text);
- el.className='';void el.offsetWidth;el.className=positive?'show':'loss show';
+ el.className='';void el.offsetWidth;el.className=(bad?'loss ':'')+'show';
 }
-function smack(f,magic=false){
- if(!magic)gainFocus(12);
- f.hit=f.done=true;f.flight=0;
- f.direction=abs(f.x-x)>.13?Math.sign(f.x-x):(sin(f.seed)>0?-1:1);
- f.flyV=rand(6.86,8.48);f.lateral=rand(4.8,7.12);
- f.travel=magic?speed*.81:speed*.92+6.6;f.launch=roadY(f.s);
- comboLife=4.4;chain++;highChain=max(highChain,chain);knocks++;
- const add=100+min(10,chain-1)*25+(dashing?50:0);score+=add;
- const old=speed;power=min(10.6,power+3.45);speed=min(32,speed+3.6);
- energy=min(100,energy+22);stun=0;exhaust=false;
- kick=magic?.47:1;slow=magic?.085:.198;flash=magic?.45:.88;hitSide=f.direction;
- const point=at(f.s,f.x,.97);burst(point,false);playEvent('hit');
- displayImpact('+'+add,(chain>1?chain+' 连击  ·  ':'')+(speed-old>.4?'+'+round((speed-old)*3.6)+' km/h':'极速'),true);
+function raceEvent({type,a,b,side,value}){
+ const stats=race.stats,p=race.player;
+ if(type==='swing'){
+  if(a.id&&b===p){tone(183,96,.116,.244);tone(341,142,.073,.187,.112)}
+  else if(!a.id)noise(732,.15,.21);
+ }else if(type==='jump'){
+  playEvent('jump');kickDust(at(s,x,.16),.6);
+ }else if(type==='land'){
+  slam=max(slam,.21);playEvent('land');kickDust(at(s,x,.117),1.1);
+ }else if(type==='wood'){
+  if(abs(b.s-s)<38)burst(at(b.s,b.x,.72),true);
+  if(!a.id){playEvent('wood');impact('失速','木障碰撞',-1,true)}
+ }else if(type==='cleared'){if(quickLife<.2)toast('跃障　+55',.62)}
+ else if(type==='miss'){
+  if(stats.misses<3)toast(onGlass()?'靠到对手身旁再出手':'等对手身旁亮起 J 或 K 再出手',1.08);
+ }else if(type==='duck')noise(290,.19,.29);
+ else if(type==='avoid'){
+  stringNote(17,.11);slow=.084;impact('闪身','避开一击　+'+value,side);
+ }else if(type==='hurt'||type==='fall'){
+  hitSide=-side;slam=.72;stun=.75;kick=.59;
+  impact(type==='fall'?'落马':'失衡',type==='fall'?'正在回鞍':'稳鞍 −'+value,-side,true);
+  if(type==='fall'){slow=.17;playEvent('wood')}else{tone(132,51,.32,.27);noise(515,.31,.25)}
+ }else if(['shoulder','connect','knock'].includes(type)){
+  const fall=type==='knock';
+  kick=fall?1:.59;slow=fall?.16:.06;flash=fall?.39:.12;hitSide=side;
+  impact(fall?'击落':type==='shoulder'?'侧撞':stats.chain>1?stats.chain+' 连击':'命中',b.name+'　+'+value+'　提速',side);
+  playEvent('hit');impactDust(a,b,fall);
+ }else if(type==='tumble'&&abs(s-a.s)<10)kickDust(at(a.s,a.x,.32),1);
 }
-function trip(f){
- if(combat.poise>0||combat.ult){f.hit=f.done=true;burst(at(f.s,f.x,.84),true);score+=50;gainFocus(5);return}
- combat.hp=max(0,combat.hp-7);
- f.hit=f.done=true;chain=comboLife=power=0;stun=1;speed=max(6.4,speed*.49);dashing=false;
- kick=.6;slam=.94;hitSide=0;mistakes++;energy=max(0,energy-9);
- playEvent('wood');burst(at(f.s,f.x,.84),true);
- displayImpact('失速','木障 · 气血 −7',false);
-}
+
 function updateProgress(dt){
- modeTime+=dt;
- chapterLife=max(0,chapterLife-dt);quickLife=max(0,quickLife-dt);
- comboLife=max(0,comboLife-dt);if(!comboLife)chain=0;
- slow=max(0,slow-dt);kick=max(0,kick-dt*2.38);flash=max(0,flash-dt*5.4);slam=max(0,slam-dt*1.83);
- const d=dt*(slow>0?.36:1);
+ modeTime+=dt;chapterLife=max(0,chapterLife-dt);quickLife=max(0,quickLife-dt);
+ slow=max(0,slow-dt);kick=max(0,kick-dt*3.97);flash=max(0,flash-dt*4.81);slam=max(0,slam-dt*1.97);stun=max(0,stun-dt*1.86);
+ const d=dt*(slow>0?.43:1);
  worldClock.t+=d;worldClock.dt=d;
- if(state==='home'){return d}
+ if(state==='home')return d;
  if(state==='intro'){
-  speed=13.8*smooth(.55,2.36,modeTime);s+=speed*d;
-  if(modeTime>=2.45){changeState('ride');speed=14;chapter(0);toast('撞飞红标敌人 · 连击提速',3.45)}
+  if(modeTime>=2.93)go();
   return d;
  }
  if(state==='finish'){
+  // 冲线即锁定名次。其他马继续跑出画面，镜头回望时不把它们凭空收走。
+  for(const r of race.riders)if(r.id){
+   r.speed=damp(r.speed,r.s>pathLength+15?7:18,2.7,d);
+   r.s+=d*r.speed;r.x=damp(r.x,r.x<0?-2.79:2.79,2.2,d);
+   r.height=max(0,r.height-4*d);r.hurt=0;r.turn*=.97;r.attack=null;
+   r.down=max(0,r.down-d);
+  }
   speed=damp(speed,modeTime<.79?8:0,4.31,d);s+=speed*d;
   vx=damp(vx,0,6,d);lean=damp(lean,0,5,d);turn=damp(turn,0,5,d);
   x=damp(x,0,1.8,d);alt=max(0,alt-3*d);
@@ -268,120 +269,91 @@ function updateProgress(dt){
   return d;
  }
  if(state!=='ride')return 0;
- timer+=dt;
- const move=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
- const pressed=keys.has('KeyW')||keys.has('ArrowUp')||keys.has('ShiftLeft')||keys.has('ShiftRight');
- if(!pressed||energy>19)exhaust=false;
- let boosting=pressed&&!exhaust&&energy>0&&stun<.31;
- if(boosting&&!dashing)playEvent('boost');
- dashing=boosting;
- if(dashing){energy=max(0,energy-25*d);if(energy<=0)exhaust=true}
- else energy=min(100,energy+4.5*d);
- stun=max(0,stun-1.49*d);power=max(0,power-1.26*d);
- const base=14.28+.37*stage;
- speed=damp(speed,(base+power+(dashing?5.68:0))*(1-.56*stun),dashing?5.7:2.64,d);
- vx=damp(vx,move*(8.58+.042*speed)*(alt>.08?.78:1),move?12:17,d);
- x+=vx*d;if(abs(x)>3.83){x=clamp(x,-3.83,3.83);vx=0}
- lean=damp(lean,clamp(vx*.124+(roadYaw(s)-roadYaw(s+8))*1.35,-1,1),8,d);
- turn=damp(turn,atan2(vx,max(5,speed))*.81,9,d);
- if(jumpBuffer>0&&alt<=.002&&vz<=0){
-  vz=7.25;jumpBuffer=0;playEvent('jump');
-  kickDust(at(s, x,.16),.6);
- }
- jumpBuffer=max(0,jumpBuffer-d);
- if(alt>0||vz>0){
-  vz-=17.7*d;alt+=vz*d;
-  if(alt<=0){
-   alt=vz=0;slam=max(slam,.29);playEvent('land');kickDust(at(s,x,.117),1.3);
-  }
- }
- const oldS=s;s+=speed*d;topSpeed=max(topSpeed,speed*3.6);
- combatTick(d);if(state!=='ride')return d;
- for(const f of course){
-  if(f.hit&&f.kind==='enemy'){f.flight+=d;continue}
-  if(f.done||f.s>s+2.25)continue;
-  const ds=f.s-s,dx=abs(f.x-x);
-  if(f.kind==='enemy'){
-   if(ds<1.51&&ds>-.67&&dx<1.23&&alt<1.04){smack(f);topSpeed=max(topSpeed,speed*3.6)}
-   if(ds<-.69)f.done=true;
-  }else if(ds<.84&&oldS<f.s+.27){
-   if(dx<1.54&&alt<.36&&vz<2){
-    trip(f);
-    for(const other of course)if(other!==f&&other.s===f.s&&other.kind==='barrier')other.done=true;
-   }else if(ds<-.18)f.done=true;
-  }
- }
- if(combat.hp<=0){loseRound('气血耗尽');return d}
+ const p=race.player,prev=p.sprinting;
+ race.step(d,{left:held('KeyA','ArrowLeft'),right:held('KeyD','ArrowRight'),
+  sprint:held('KeyW','ShiftLeft','ShiftRight','ArrowUp'),brake:held('KeyS','ArrowDown'),
+  leftHit:held('KeyJ'),rightHit:held('KeyK')});
+ s=p.s;x=p.x;vx=p.dx;speed=p.speed;timer=race.time;alt=p.height;vz=p.vz;
+ lean=p.tilt;turn=p.turn;dashing=p.sprinting;
+ if(dashing&&!prev)playEvent('boost');
+ for(const e of race.events)raceEvent(e);
+ race.events.length=0;
  if(s>=bridgeStart&&stage===0){chapter(1);playEvent('stage')}
  if(s>=townStart&&stage===1){chapter(2);playEvent('stage')}
- if(s>=pathLength){
-  changeState('finish');duel=null;combat.air=null;combat.ult=null;combat.swingTime=0;clearArts();dashing=false;slow=0;chapterLife=0;keys.clear();playEvent('finish');
+ if(race.finished){
+  p.down=0;p.hurt=0;p.evade=0;p.tilt=0;
+  changeState('finish');dashing=false;slow=0;chapterLife=0;clearKeys();playEvent('finish');
+  put('chapter',placeText[p.rank]+'名');chapterLife=1.62;
  }
  return d;
 }
 function complete(){
- changeState('final');const best=score>currentBest;
- if(best){currentBest=score;try{localStorage.setItem('tachen.yan.v2',String(currentBest))}catch{canSave=false}}
- $('total').textContent=scoreFmt(score);$('record').textContent=best?'新纪录　·　'+(canSave?'本机最佳':'本次最佳'):(canSave?'本机最佳　':'本次最佳　')+scoreFmt(currentBest);
- $('rank').textContent=score>=17400?'绝骑 · 千里追风':score>=11500?'神速 · 踏尘无影':score>=6800?'破阵 · 疾风过关':'孤骑 · 山河一程';
- put('battleTally','骑战命中 '+combat.rivalHits+'　·　离鞍命中 '+combat.airHits+'　·　绝技 '+combat.ultCount);$('hits').textContent=knocks;$('chain').textContent=highChain;$('top').textContent=round(topSpeed);
- $('time').textContent=floor(timer/60)+'′'+String(floor(timer%60)).padStart(2,'0')+'″';
+ changeState('final');const p=race.player,t=race.stats;
+ let record,better=false;
+ try{
+  const saved=JSON.parse(localStorage.getItem('tachen.race.v3')||'null');
+  better=!saved||saved.rank>p.rank||saved.rank===p.rank&&saved.time>p.finish;
+  record=better?{rank:p.rank,time:p.finish}:saved;
+  if(better)localStorage.setItem('tachen.race.v3',JSON.stringify(record));
+ }catch{record=null}
+ put('rank','雁回关　·　'+(p.rank===1?'一骑绝尘':p.rank<=3?'跻身三甲':'抵达终点'));
+ put('resultTitle',placeText[p.rank]+'名');
+ put('total',clockFmt(p.finish));
+ put('record',record?(better?'本机新纪录':'本机最佳　'+placeText[record.rank]+'名　'+clockFmt(record.time)):'本次已完成');
+ put('battleTally','得分 '+scoreFmt(t.score)+'　·　侧撞 '+t.checks+'　·　闪身 '+t.blocks+'　·　落马 '+t.falls);
+ put('hits',t.hits);put('chain',t.outs);put('top',round(t.peak));put('time',t.maxChain);
+ const result=$('raceOrder');result.replaceChildren();
+ for(const r of race.order){
+  const item=document.createElement('span');
+  if(!r.id)item.className='you';
+  item.textContent=r.rank+' '+r.name;result.append(item);
+ }
 }
 function showActors(){
- let gi=0,bi=0;
- for(const f of course){
+ let bi=0;
+ if(state!=='home')for(const f of race.posts){
   const d=f.s-s;
-  if(d>94)break;
-  if(f.kind==='barrier'){
-   if(f.hit||d< -8||bi>=barriers.length)continue;
-   const b=barriers[bi++];b.visible=true;b.position.copy(at(f.s,f.x));b.rotation.y=roadYaw(f.s);continue;
-  }
-  if((f.hit?f.flight>1.52:d< -7)||gi>=guards.length)continue;
-  const a=guards[gi++],t=f.flight,w=worldClock.t,cycle=w*5.8+f.seed;
-  let fly=f.hit,rad=fly?f.direction:0;
-  const approach=clamp(d-4,0,56)*.137,walk=smooth(3.75,7.5,d),gait=approach*3.9+f.seed;
-  let dist=f.s+(fly?f.travel*t-4.7*t*t:approach),off=f.x+(fly?rad*f.lateral*t:.19*sin(gait*.5)*walk);
-  a.root.visible=true;a.root.position.copy(at(dist,off));a.root.rotation.y=roadYaw(dist)+(fly?rad*1.57*t:clamp((x-f.x)/(3+max(0,d)),-.43,.43));
-  let height=fly?max(-.48,t*(f.flyV-6.91*t)+f.launch-roadY(dist)):0;
-  a.body.scale.set(.96,1.055,1);a.body.position.set(0,.897+height+(fly?0:.014*sin(cycle)+.033*abs(sin(gait))*walk),0);
-  a.body.rotation.set(fly?-min(4.76,4.1*t):.149+.038*sin(cycle),fly?0:.24*sin(f.seed)+walk*.156*sin(gait),fly?-rad*4.79*t:.047*sin(cycle));
-  a.shade.material.opacity=.81/(1+max(0,height)*2.1);
-  a.mark.visible=!fly&&d>2.65&&d<78;
-  a.mark.position.y=2.38+.047*sin(cycle)+max(0,d-13)*.018;
-  a.mark.scale.setScalar(.39+.022*max(0,d-4));
-  for(let j=0;j<2;j++){
-   let k=j*2-1;
-   a.legs[j].rotation.set(fly?-1.13*k*sin(t*4.2):.216*k*(1-walk)+.53*k*sin(gait)*walk,0,fly?k*(.44+.36*sin(t*8)):.053*k);
-   a.arms[j].rotation.set(fly?1.53*sin(t*8+k):-.83+.58*k-.46*k*sin(gait)*walk,0,fly?k*(1.8+sin(t*6)):k*(.067+.31*smooth(14,2,d))+sin(f.seed)*.121);
-  }
+  if(f.broken||d< -7||d>101||bi>=barriers.length)continue;
+  const b=barriers[bi++];b.visible=true;b.position.copy(at(f.s,f.x));b.rotation.y=roadYaw(f.s);
  }
- while(gi<guards.length)guards[gi++].root.visible=false;
  while(bi<barriers.length)barriers[bi++].visible=false;
 }
-function put(id,v){const node=$(id),out=String(v);if(node.textContent!==out)node.textContent=out}
 function setHud(){
- put('score',scoreFmt(score));if($('streak').hidden!==(chain<2))$('streak').hidden=chain<2;put('combo',chain);
- if(chain>1)$('decay').style.transform='scaleX('+clamp(comboLife/4.4)+')';
- put('speed',round(speed*3.6));put('section',stages[stage]);put('remain','距关 '+max(0,Math.ceil(pathLength-s))+' 米');
- $('energy').style.transform='scaleX('+energy/100+')';put('boostLabel',dashing?'疾驰中':exhaust?'蓄力中':'疾驰');
+ const r=race.player,q=race.stats,mobile=onGlass();
+ put('count',state==='intro'&&modeTime>.54?max(1,Math.ceil((2.93-modeTime)/.8)):'');
+ put('place',r.rank);put('riders','/ '+race.riders.length);put('score',scoreFmt(q.score));
+ put('speed',round(speed*3.6));put('section',stages[stage]);
+ const first=r.rank===1,next=race.order[first?1:r.rank-2],gap=round(abs(next.s-r.s));
+ const lead=next.finish!==null?'前骑已冲线':gap<1?'并驾齐驱':(first?'领先 ':'距前骑 ')+gap+' 米';
+ put('remain','终点 '+max(0,Math.ceil(pathLength-s))+' 米 · '+lead);
+ $('energy').style.transform='scaleX('+r.stamina/100+')';
+ put('boostLabel',r.down?'回鞍中':r.brake?'收缰':r.boost?'借势提速':dashing?'疾驰中':r.draft?'跟驰蓄力':r.tired?'回力中':'马力');
  $('route').style.width=clamp(s/pathLength)*100+'%';
- $('fx').style.opacity=stun*.71;
- $('chapter').style.opacity=chapterLife>0&&state!=='pause'?min(1,chapterLife*2,(2.6-chapterLife)*3):0;
- let msg=quickLife>0?quickHint:'';
- if(state==='ride'){
-  const ahead=course.filter(f=>f.kind==='barrier'&&!f.done&&f.s>s&&f.s-s<max(21,speed*1.71));
-  if(ahead.length){
-   const wait=(ahead[0].s-s)/max(1,speed);
-   if(!alt){
-    if(wait<.66)msg=touch?'现在跳跃':'现在按空格跳跃';
-    else msg=ahead.length>2?'前方横障 · 准备跳跃':'前方木障 · 绕行或跳跃';
-   }else msg='';
-  }else if(s>62&&s<116)msg=onGlass()?'按住连招 · 三段追击':'按住 J 发动三段连招';
-  else if(!duel&&s>480&&s<516&&!onGlass()&&!dashing)msg='按住 Shift 疾驰';
+ $('fx').style.opacity=stun*.72;
+ const showChapter=state==='finish'||(!race.nearby(r,-1,.48)&&!race.nearby(r,1,.48));
+ $('chapter').style.opacity=chapterLife>0&&state!=='pause'&&showChapter?min(1,chapterLife*2,(2.62-chapterLife)*3):0;
+ const guard=r.evade?'闪身':r.guardWait>0?r.guardWait.toFixed(1)+'s':'俯身';
+ put('guardLabel',guard);put('touchGuard',guard);
+ for(let i=0;i<3;i++)$('pip'+i).classList.toggle('lit',r.balance>i);
+ for(const [k,id] of [[-1,'l'],[1,'r']]){
+  const available=!!race.nearby(r,k)&&!r.down&&!r.evade&&alt<.53;
+  $(id+'Key').classList.toggle('can',available);$(id+'Touch').classList.toggle('can',available);
  }
- msg=renderCombat(msg);
- if($('prompt').textContent!==msg)$('prompt').textContent=msg;$('prompt').style.opacity=msg?1:0;
+ let msg=quickLife>0?quickHint:'';
+ const gate=race.gates[r.next],delta=gate?(gate.s-r.s)/max(6,speed):Infinity;
+ const conflict=gate&&gate.posts.some(o=>!o.broken&&abs(o.x-r.x)<1.51);
+ const warning=race.riders.find(b=>b.attack?.target===0&&!b.attack.fired&&abs(b.s-s)<1.47&&abs(b.x-x)<2);
+ if(r.down)msg='落马 · 自动回鞍';
+ else if(conflict&&delta<1.7&&alt<.1){
+  msg=delta<.69?(mobile?'现在跳跃':'现在按空格跳跃'):gate.xs.length===3?'横障 · 准备跳跃':'前方木障 · 绕行或跳跃';
+ }else if(warning&&!r.evade)msg=(warning.x<x?'左':'右')+'侧来袭 · '+(mobile?'点俯身闪避':'按 L 俯身闪避');
+ else if(!msg&&s>58&&s<98)msg=mobile?'按住疾驰超车 · 收缰可减速':'按住 Shift 疾驰 · S 收缰减速';
+ else if(!msg&&s>147&&s<182)msg='并排时横移侧撞 · 疾驰撞击更强';
+ else if(!msg&&s>219&&s<255)msg='跟在前马身后可快速恢复马力';
+ else if(!msg&&s>1710&&s<1762)msg='最后冲刺';
+ put('prompt',msg);$('prompt').style.opacity=msg?1:0;
 }
+
 // 浏览器实时合成风声、四拍蹄声和五声音阶的拨弦，不向外请求音频或麦克风。
 let soundOn=true,audio=null,master,windGain,windFilter,nBuf,nextBeat=0,beat=0;
 function unlockSound(){
@@ -426,7 +398,7 @@ function stringNote(n,v,offset=0){
 function playEvent(n){
  if(!soundOn||!audio)return;
  if(n==='hit'){
-  tone(155,38,.47,.37);tone(76,29,.34,.47,.024);noise(485,.85,.29);noise(3400,.34,.16,.027);stringNote([12,15,17,19,22][(chain-1)%5],.117,.075);
+  tone(155,38,.47,.37);tone(76,29,.34,.47,.024);noise(485,.85,.29);noise(3400,.34,.16,.027);stringNote([12,15,17,19,22][max(0,race.stats.chain-1)%5],.117,.075);
  }else if(n==='wood'){
   tone(118,35,.53,.38);noise(520,.98,.48);noise(1600,.71,.28,.065);tone(230,72,.22,.17,.12,'triangle');
  }else if(n==='jump'){noise(990,.37,.49);tone(94,146,.12,.19)}
@@ -448,7 +420,7 @@ function footfall(){
 }
 function soundtrack(dt){
  if(!audio||!soundOn)return;
- const quiet=state==='pause'||state==='lost'||state==='final'||helpOpen;
+ const quiet=state==='pause'||state==='final'||helpOpen;
  windGain.gain.setTargetAtTime(quiet?.003:.016+.0042*speed,audio.currentTime,.08);
  windFilter.frequency.setTargetAtTime(202+speed*31+42*sin(worldClock.t),audio.currentTime,.17);
  if(quiet)return;

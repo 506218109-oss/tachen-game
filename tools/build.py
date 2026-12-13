@@ -29,7 +29,7 @@ def make():
         target.parent.mkdir(exist_ok=True,parents=True)
         target.write_bytes(verify(data,digest,key))
     if archive:archive.close()
-    order=['底图','造物','行者','山河','关卡','骑阵','招式','放映']
+    order=['底图','造物','行者','衣冠','山河','关卡','骑阵','招式','放映']
     code="'use strict';\n(async()=>{\n"+'\n'.join((src/(n+'.js')).read_text(encoding='utf8') for n in order)+'\n})().catch(window.reportBoot);\n'
     ver=sha256(code.encode()).hexdigest()[:12]
     page=(src/'界面.html').read_text(encoding='utf8').replace('__VER__',ver).replace('__BATTLE__',(src/'骑战.css').read_text(encoding='utf8'))

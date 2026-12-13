@@ -1,230 +1,225 @@
-// 敌骑有独立步态、坐姿和飘带。前方红色地带跟着坡度变化，标明落招位置。
-const rival=(()=>{
- const root=group(scene),r=guard(),seat=group(foeHorse.getObjectByName('Spine'),0,.296,.005);
- root.add(foeHorse);root.visible=false;
- const shade=shadowBlob(scene,1.6,3.27,.042,contactMaterial.clone());
- for(const part of saddle.children)if(part!==hips)seat.add(part.clone());
- seat.add(r.root);r.root.visible=true;r.shade.visible=false;r.mark.visible=false;
- r.body.scale.setScalar(1.12);r.body.position.y=.156;
- const silk=std(0xb42e18,{map:tex.brocade,side:T.DoubleSide,roughness:.69,emissive:0x5e0903,emissiveIntensity:.24});
- const tails=[];
- for(const side of [-1,1]){
-  tails.push(cloth(r.body,silk,7,24,(u,v,t,q,k)=>{
-   const amp=.023+.135*v;
-   return [side*(.034+.31*u+.246*v+.18*v*v)+v*(.164*sin(t*7-8*v)-.24*k),
-    .46-.38*v+.16*sin(v*3+u*2)+amp*sin(v*12-t*9+side)+.023*cos(16*u+v*3),
-    -.105-.04*u-(1.024+.17*sin(8*u))*(.32*v+.68*v*v)];
-  }));
-  const crest=group(r.body,.124*side,.776,.008);
-  path(crest,gilt,[[0,0,0],[.129*side,.068,-.116],[.197*side,.262,-.205]],.018,9);
-  path(crest,silk,[[0,.018,0],[.116*side,.28,-.201],[.182*side,.353,-.52],[.24*side,.145,-.918]],.034,16);
+// 远近两档马匹。将同一 UV 区间中相邻的顶点合并，只重建索引，保留权重、骨架和步态。
+const lightModels=new Map();
+function simplifyHorse(original,coat,cell){
+ const id=original.uuid+'#'+cell;
+ if(lightModels.has(id))return lightModels.get(id);
+ const g=new T.BufferGeometry(),src=original.attributes,pos=src.position,uv=src.uv;
+ const remap=new Uint32Array(pos.count),seen=new Map(),idx=[];
+ for(let i=0;i<pos.count;i++){
+  let key=floor((pos.getX(i)+2)/cell)*1024+floor((pos.getY(i)+2)/cell);
+  key=key*1024+floor((pos.getZ(i)+2)/cell);
+  if(coat)key=key*400+floor(uv.getX(i)*12)*16+floor(uv.getY(i)*12);
+  if(!seen.has(key))seen.set(key,i);
+  remap[i]=seen.get(key);
  }
- oval(r.body,lightGold,0,.268,-.184,.149,.146,.052,true);
- const mx=new T.AnimationMixer(foeHorse),gallop=mx.clipAction(gltf.animations.find(v=>v.name==='Gallop'));
- gallop.play();gallop.time=.193;
- const icon=new T.Sprite(new T.SpriteMaterial({map:markerTex,color:0xffd19e,transparent:true,depthWrite:false}));
- root.add(icon);icon.position.y=3.35;icon.scale.setScalar(.34);
- return {root,shadow:shade,mx,gallop,silk,tails,icon,r};
-})();
-const bands=Array.from({length:2},()=>{
- const g=gridGeo(1,18,()=>[0,0,0]);
- const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,
-  uniforms:{charge:{value:0}},
-  vertexShader:'varying vec2 p;void main(){p=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform float charge;varying vec2 p;void main(){float u=abs(p.x-.5)*2.;float v=p.y;float rim=smoothstep(.932,.952,u);float arrow=smoothstep(.885,.95,fract(v*4.3-.36*u-2.*charge));float beat=smoothstep(.85,1.,charge);gl_FragColor=vec4(1.6+.9*rim,.021+.24*rim+.15*beat,.009, (.19+.39*rim+.13*arrow+.18*charge+.11*beat)*smoothstep(0.,.085,v)*smoothstep(0.,.09,1.-v));}'});
- const band=mesh(scene,g,material,0,0,0,false);
- band.frustumCulled=false;band.visible=false;band.renderOrder=3;
- return band;
-});
-function setRivalLook(i){
- const def=opponents[i];rival.silk.color.set(def.color);rival.silk.emissive.set(def.color);
- foeHorse.traverse(o=>{if(o.isSkinnedMesh&&o.material.name==='Coat')o.material.color.set(def.coat).multiplyScalar(1.7)});
+ // 合并顶点后，薄片上重叠的三角形只画一次。保留相反的朝向，避免背面出现空洞。
+ const arr=original.index?.array,faces=new Set();
+ for(let i=0;i<(arr?.length??pos.count);i+=3){
+  const a=remap[arr?arr[i]:i],b=remap[arr?arr[i+1]:i+1],c=remap[arr?arr[i+2]:i+2];
+  if(a===b||a===c||b===c)continue;
+  const first=min(a,b,c),second=first===a?b:first===b?c:a,third=first===a?c:first===b?a:b;
+  const key=(first*pos.count+second)*pos.count+third;
+  if(!faces.has(key)){idx.push(a,b,c);faces.add(key)}
+ }
+ for(const k of Object.keys(src))g.setAttribute(k,src[k]);
+ g.setIndex(idx);lightModels.set(id,g);return g;
 }
-function drawRival(dt){
- const a=duel,t=worldClock.t,b=rival,r=b.r;
- b.root.visible=b.shadow.visible=!!a;
- bands.forEach((o,i)=>{
-  o.visible=!!(a&&a.wind>0&&i<a.lanes.length);
-  if(!o.visible)return;
-  o.material.uniforms.charge.value=1-a.wind/a.def.warning;
-  const p=o.geometry.attributes.position;
-  for(let j=0;j<=18;j++)for(let k=0;k<2;k++){
-   const pos=at(s-3.8+j*.79,a.lanes[i]+(k*2-1)*laneWidth(a),.091);
-   p.setXYZ(j*2+k,pos.x,pos.y,pos.z);
-  }
-  p.needsUpdate=true;
+function prepareRival(h,i){
+ const root=group(scene),seat=group(h.getObjectByName('Spine'),0,.296,.005),body=saddleRider(seat),skins=[];
+ const mx=new T.AnimationMixer(h),anim={};
+ for(const clip of gltf.animations)if(['Idle','Trot','Gallop'].includes(clip.name)){
+  const a=mx.clipAction(clip);a.play();a.time=clip.duration*(i+.5)/6;a.setEffectiveWeight(clip.name==='Idle'?1:0);anim[clip.name]=a;
+ }
+ h.traverse(o=>{
+  if(!o.isSkinnedMesh)return;
+  const part=o.material.name,big=part==='Coat'||part==='Hair',coat=part==='Coat';
+  const near=big?simplifyHorse(o.geometry,coat,coat?.019:.0125):o.geometry;
+  const far=big?simplifyHorse(o.geometry,coat,coat?.049:.029):o.geometry;
+  skins.push({o,part,near,far});o.castShadow=coat;
  });
- if(!a)return;
- const loc=s+a.range,wind=a.wind>0?1-a.wind/a.def.warning:0,fall=a.defeat,blow=sin(PI*a.swoop/.49);
- b.gallop.timeScale=clamp(.78+speed*.014,.86,1.31);b.mx.update(dt);
- b.root.position.copy(at(loc,a.x,.012));
- b.root.rotation.set(-Math.atan(roadY(loc+.5)-roadY(loc-.5)),PI+roadYaw(loc)-.188*a.lean,.125*a.lean,'YXZ');
- b.shadow.position.copy(at(loc,a.x,.064));b.shadow.rotation.set(-PI/2,roadYaw(loc),0,'YXZ');
- b.icon.visible=!fall;b.icon.position.y=3.34+.035*sin(t*6);b.icon.material.color.set(a.shield||a.braced?0x90ddff:0xffdaa1);
- r.body.position.set(0,.152+.033*sin(b.gallop.time*TAU/.5)+fall*(3.56-4.3*fall),-.07-fall);
- r.body.visible=fall<1;
- r.body.rotation.set(.247-.46*wind+.55*blow-a.hurt*1.26-fall*3.76,.46*sin(t*1.73)+wind*.84,-.118*a.lean+fall*4);
- for(let j=0;j<2;j++){
-  let k=j*2-1;
-  r.legs[j].rotation.set(-.55,0,k*(.46+fall*.33));
-  r.arms[j].rotation.set(-.98-wind*1.15+.93*blow,0,k*(.107+wind*.88+1.82*blow+fall));
- }
- for(const fn of b.tails)fn(t,1,a.lean);
- b.silk.emissiveIntensity=.11+wind*.83+a.hurt*2.4;
+ root.add(h);root.visible=false;
+ const shadow=shadowBlob(scene,1.6,3.27,.041,contactMaterial.clone());
+ const weave=painting(256,256,(ctx,w,h)=>{
+  ctx.fillStyle='#c0bfbc';ctx.fillRect(0,0,w,h);
+  const seed=rng(99+i);
+  for(let n=0;n<2200;n++){
+   ctx.fillStyle=seed()<.4?'#15121623':'#f2ead116';
+   ctx.fillRect(seed()*w,seed()*h,seed()+.27,2+seed()*18);
+  }
+  for(const x of [8,15,241,248]){
+   ctx.fillStyle='#3836378e';ctx.fillRect(x,0,2,h);
+  }
+  ctx.strokeStyle='#efe0c590';ctx.lineWidth=2;ctx.beginPath();ctx.arc(128,83,41,0,TAU);ctx.stroke();
+  ctx.font='56px serif';ctx.fillStyle='#e1cfa9cf';ctx.textAlign='center';ctx.fillText(['砚','羽','秋','飞','川','雷'][i],128,102);
+ });
+ weave.colorSpace=T.SRGBColorSpace;
+ const clothMat=std(0x813925,{map:weave,roughness:.85,side:T.DoubleSide,bumpMap:fabric,bumpScale:.003});
+ const decor=build(seat,g=>{
+  oval(g,strap,0,.02,0,.355,.133,.44);
+  for(const k of [-1,1]){
+   path(g,hide,[[k*.29,.002,.206],[k*.429,-.292,.158],[k*.37,-.57,.062],[0,-.7,.03]],.03,10);
+   path(g,clothMat,[[0,.091,k*.27],[.246,.062,k*.265],[.38,-.24,k*.26]],.025,8);
+   path(g,clothMat,[[0,.091,k*.27],[-.246,.062,k*.265],[-.38,-.24,k*.26]],.025,8);
+  }
+ });
+ body.root.scale.setScalar(1.055);body.root.position.y=.158;
+ const cape=cloth(body.body,clothMat,24,13,(u,v,t,q,r)=>{
+  v-=v**6*.134*hash(i*19+u*24);
+  const a=u*2-1,b=1-.18*abs(a),w=sin(8*v-t*(4+6*q)+5*u+i);
+  return [a*(.276+.153*v)+v*(.21*r+.073*w),
+   .412-.04*a*a-v*(.891-.39*q)*b+.061*v*w+.028*cos(a*14+v*3),
+   -.15-.18*sin(PI*v)-v*(.39+.49*q)*b+.02*sin(a*17+v*2)+.13*v*sin(u*9+i)];
+ });
+ const band=build(body.body,g=>{
+  oval(g,clothMat,0,.734,.011,.252,.077,.25);
+  oval(g,clothMat,0,.44,-.03,.244,.087,.129);
+  for(const k of [-1,1]){
+   path(g,clothMat,[[k*.22,.44,.091],[k*.26,.317,.03],[k*.33,.15,-.179]],.044,7);
+   path(g,gilt,[[k*.095,.714,-.314],[k*.198,.724,-.241],[k*.31,.705,-.05]],.006,6);
+  }
+ });
+ const rein=build(h.getObjectByName('Head'),g=>{
+  for(const k of [-1,1]){
+   path(g,strap,[[0,.107,.013],[k*.139,-.065,.061],[k*.133,-.332,.171],[0,-.355,.257]],.013,12);
+   ring(g,gilt,k*.119,-.344,.179,.026,.006,0,PI/2);
+  }
+ });
+ const lines=[-1,1].map(k=>({k,draw:dynamicLine(root,strap,.01,4,11)}));
+ const label=document.createElement('div');
+ label.className='tag';label.innerHTML='<span></span><b></b><i></i>';label.hidden=true;$('targets').append(label);
+ return {root,h,seat,body,shadow,mx,anim,skins,cape,clothMat,band,decor,label,lines,rein,head:h.getObjectByName('Head')};
 }
-// 以马鞍为支点。离鞍时将世界空间的落点反算到马背骨骼，转弯和跃障时仍能回鞍。
-function poseRider(q,t){
- const c=combat,u=c.swingTime>0?1-c.swingTime/c.swingSpan:1,side=c.swingSide,j=c.lastStyle;
- const flash=sin(PI*u),hit=sin(PI*smooth(0,.85,u)),spin=sin(TAU*u)*flash;
- const flight=c.air,fly=flight?clamp(flight.t/1.4):0;
- const high=sin(PI*fly),lift=smooth(0,.39,fly)*(1-smooth(.59,1,fly));
- let act=c.ult?sin(PI*clamp(c.ult.t/1.33)):0;
- hips.position.x=hips.position.z=0;hips.rotation.set(0,0,0);
- if(flight){
-  const mark=flight.mark,aim=mark?.boss&&duel?duel.x:mark?.x??x;
-  const dist=mark?.boss&&duel?duel.range:flight.dist;
-  const way=at(s+clamp(dist-1.55,1.15,7.1),clamp(aim+flight.side*1.09,-4.5,4.5),1.62+1.49*high+.36*sin(3*PI*fly)+.26*alt);
-  const dest=saddle.worldToLocal(way);
-  hips.position.lerp(dest,smooth(0,.19,fly)*(1-smooth(.7,1,fly)));
-  hips.rotation.set(-.52*high,flight.side*TAU*smooth(.12,.89,fly),.49*high*flight.side,'YXZ');
+const pack=rivals.map(prepareRival);
+function hidePack(){
+ for(const [j,r] of pack.entries()){
+  const stats=race.riders[j+1];
+  r.root.visible=r.shadow.visible=false;r.label.hidden=true;
+  r.clothMat.color.set(stats.color).multiplyScalar(1.07);
+  for(const {o,part} of r.skins)if(part==='Coat'){
+   o.material.color.set(stats.coat).multiplyScalar([1.2,2.7,4.8,1.1,3,2.2][j]);
+   o.material.roughness=.56;
+  }
  }
- torso.rotation.x+=j===2?.49*hit:.083*hit-.18*spin;
- torso.rotation.y+=side*(j===1?1.1*spin:.58*spin)+act*sin(c.ult?.t*11||0)*.59;
- torso.rotation.z+=side*flash*(j===2?.087:.341);
- neck.rotation.x-=.16*hit;neck.rotation.y-=.33*side*spin;
- for(const {k,seat} of riderLegs)seat.rotation.set(high*(.83*k-.12),high*.29*k,-k*.26*high);
- for(const {k,shoulder} of riderHands){
-  const show=k===side?1:.16;
-  shoulder.rotation.set(-.94*hit*show-.58*high-.76*act,k*(show*(j===2?.32*flash:.87*flash+.64*spin)+1.15*high+.92*act),k*(.22*hit*show+.26*lift));
- }
+}
+// 同一动作时间轴驱动伸手、回收和重心移动；命中瞬间就是伸手的最高点。
+function gesture(r){
+ const m=r.attack;
+ if(!m)return {sign:0,power:0,draw:0,count:0};
+ const draw=m.t<m.prep?sin(PI*clamp(m.t/m.prep*1.52)):0;
+ const power=m.t<m.prep?smooth(.42,1,m.t/m.prep):1-smooth(.06,.92,(m.t-m.prep)/(m.total-m.prep));
+ return {sign:-m.side,power,draw,count:m.count};
+}
+function tumble(r,obj,localY){
+ obj.position.set(0,localY,0);obj.rotation.set(0,0,0);
+ if(!r.down)return;
+ const t=2.76-r.down,k=-r.hitSide;
+ const fly=smooth(0,.74,t)*(1-smooth(1.94,2.76,t));
+ obj.position.set(1.32*k*fly,localY+max(-1.22,3.05*t-6.85*t*t)*(1-smooth(1.94,2.76,t)),-.48*fly);
+ obj.rotation.set(-1.42*fly,.86*k*fly,-k*1.83*fly,'YXZ');
 }
 
-// 复用固定数量的曲面、火星和飘字，每帧只改顶点与透明度。
-const streaks=Array.from({length:18},()=>{
- const geo=gridGeo(36,1,()=>[0,0,0]);
- const mat=new T.ShaderMaterial({transparent:true,side:T.DoubleSide,depthWrite:false,blending:T.AdditiveBlending,
-  uniforms:{ink:{value:C(0xffffff)},light:{value:0}},
-  vertexShader:'varying vec2 coord;void main(){coord=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'varying vec2 coord;uniform vec3 ink;uniform float light;void main(){float f=abs(coord.y-.46)*2.;float edge=max(0.,1.-f);float grain=.86+.14*sin(coord.x*32.+coord.y*54.);float a=grain*edge*edge+.96*pow(edge,12.);gl_FragColor=vec4(ink*2.2+vec3(.57)*pow(edge,17.),light*a*smoothstep(.0,.14,coord.x)*smoothstep(0.,.14,1.-coord.x));}'});
- const o=mesh(scene,geo,mat,0,0,0,false);o.frustumCulled=false;o.renderOrder=5;o.visible=false;
- return {o};
-});
-const sparks=Array.from({length:54},()=>{
- const o=mesh(scene,smallGeo,basic(0xffe774,{transparent:true,blending:T.AdditiveBlending,depthWrite:false}),0,0,0,false);
- o.visible=false;return {o,v:V()};
-});
-const labels=Array.from({length:9},()=>{
- const el=document.createElement('span');el.className='damage';el.hidden=true;$('hud').append(el);return {el};
-});
-let trailId=0,sparkId=0,labelId=0;
-function clearArts(){
- for(const e of [...streaks,...sparks])e.o.visible=false;
- for(const e of labels)e.el.hidden=true;
- bands.forEach(o=>o.visible=false);
-}
-function floatingText(damage,x,dist,tag,critical){
- const l=labels[labelId++%labels.length];
- l.dist=dist;l.x=x+(labelId%2===1?-.63:.54);l.age=0;l.el.hidden=false;l.el.textContent=tag+damage;
- l.el.className='damage'+(critical?' crit':'');
-}
-function sparkAt(x,y,dist,color,count){
- for(let i=0;i<count;i++){
-  const p=sparks[sparkId++%sparks.length],o=p.o;
-  p.v.set(rand(-6,6),rand(-2.9,6),rand(-4,4));p.age=0;p.span=rand(.17,.48);
-  o.position.copy(at(s+dist,x,y));o.visible=true;
-  o.material.color.set(i%4===0?0xffe8a4:color).multiplyScalar(2.25);
-  o.scale.set(.018,.018,.031+p.v.length()*.024);o.lookAt(o.position.clone().add(p.v));
- }
-}
-function ripple(x,height,dist,color,radius,span,type,sign){
- const e=streaks[trailId++%streaks.length];e.o.visible=true;e.o.material.uniforms.ink.value.set(color);
- Object.assign(e,{x,height,dist,radius,span,type,sign,age:0,ox:0,oy:0,oz:0});return e;
-}
-function flashStrike(index,step,sign,to,enhanced=false){
- const color=schools[index].color,heavy=step===2||enhanced;
- const mark=to||{x:x+sign*.32,y:1.74,z:index===0?12:3.8};
- const rider=combat.air,away=rider?sin(PI*rider.t/1.4):0;
- const ox=mix(x,mark.x,away)+sign*.47,oy=2.19+alt+away*.86,oz=.37+away*max(0,mark.z-1.27);
- const count=heavy?2:1;
- for(let i=0;i<count;i++){
-  const k=i===0?sign:-sign;
-  const e=ripple(mark.x,mark.y,mark.z,color,heavy?2.24:1.57,[.39,.31,.4][index],['arc','sweep','rush'][index],k);
-  Object.assign(e,{ox,oy:oy+i*.25,oz,heavy});
- }
- if(index===1||enhanced)ripple(x,1.78+alt,.82,color,heavy?2.32:1.4,.369,'sweep',sign);
- if(index===2||enhanced)ripple(x,.12+alt,.63,color,2.43,.47,'pulse',sign);
- if(enhanced)ripple(mark.x,mark.y,mark.z,color,2.6,.49,'blast',-sign);
-}
-function tickArts(dt){
- const origin=at(s);
- for(const e of streaks){
-  const {o,sign:k,type}=e;
-  if(!o.visible)continue;
-  e.age+=dt;
-  const p=e.age/e.span;
-  if(p>=1){o.visible=false;continue}
-  o.position.copy(origin);
-  const pos=o.geometry.attributes.position;
-  o.material.uniforms.light.value=(.5+.47*sin(p*PI))*(1-smooth(.66,1,p));
-  for(let i=0;i<=36;i++){
-   const u=i/36,curve=sin(PI*u),r=e.radius;
-   let X,Y,Z,dx=0,dy=0,dz=0;
-   if(type==='arc'||type==='rush'){
-    const arc=type==='arc',q=clamp(u*.69+p*.97-.46),bow=sin(q*PI),spread=arc?1.62:.88;
-    X=mix(e.ox,e.x,q)+k*bow*spread;
-    Y=mix(e.oy,e.height,q)+(arc?.72+k*.39:-.47)*bow;
-    Z=mix(e.oz,e.dist,q);
-    dy=(arc?.38:.88)*curve;dx=k*.34*curve;
-   }else{
-    const ring=type==='pulse',v=k*((u-.5)*(ring?6.27:4.17)+(p-.36)*2.74);
-    const R=r*(.43+p*.81);
-    X=e.x+R*sin(v);Z=e.dist+R*cos(v);
-    Y=e.height+(ring?0:k*.64*sin(v)+.26*cos(v)+.32*(p-.5));
-    dy=(ring?.07:.48)*curve;dx=.54*curve*sin(v);dz=.54*curve*cos(v);
-    if(type==='blast'){Y=e.height+R*cos(v)*.72;Z=e.dist+R*.19*sin(v);dy=.62*curve*cos(v)}
-   }
-   for(let j=0;j<=1;j++){
-    let h=j-.5;
-    pos.setXYZ(i+37*j,X+dx*h+routeX(s+Z)-origin.x,Y+dy*h+roadY(s+Z)-origin.y,-Z-dz*h);
+function drawPack(dt){
+ const t=worldClock.t,m=state==='pause'?beforePause:state;
+ for(const [i,b] of pack.entries()){
+  const a=race.riders[i+1],distance=a.s-s,d=abs(distance),q=clamp((a.speed-1)/16);
+  // 起跑镜头从侧面绕回来时才让同场对手入画。
+  b.root.visible=m!=='home'&&m!=='final'&&!(m==='intro'&&modeTime<1.17)&&distance> -6.4&&distance<96;
+  b.shadow.visible=b.root.visible;
+  if(!b.root.visible){b.label.hidden=true;continue}
+  const g=b.body,side=a.tilt,angle=roadYaw(a.s),slope=Math.atan(roadY(a.s+.5)-roadY(a.s-.5));
+  b.root.position.copy(at(a.s,a.x,a.height+.008));
+  b.root.rotation.set(-slope-.13*clamp(a.vz/6,-1,1)*smooth(0,.5,a.height),PI+angle-a.turn,.113*side,'YXZ');
+  b.shadow.position.copy(at(a.s,a.x,.05));
+  b.shadow.rotation.set(-PI/2-slope,angle,0,'YXZ');b.shadow.material.opacity=.74/(1+2.32*a.height);
+  for(const {o,part,near,far} of b.skins){
+   const drawFull=part==='Coat'||part==='Hair';
+   o.visible=drawFull||d<12;o.castShadow=part==='Coat'&&d<25;
+   o.geometry=d<(touch?5.5:9.8)?near:far;
+  }
+  b.anim.Idle.setEffectiveWeight(1-smooth(0,3,a.speed));
+  b.anim.Trot.setEffectiveWeight(smooth(0,3,a.speed)-smooth(5,11,a.speed));
+  b.anim.Gallop.setEffectiveWeight(smooth(5,11,a.speed));b.anim.Gallop.timeScale=(.68+.018*a.speed)*(a.height>.1?.46:1);
+  b.mx.update(dt);
+  const z=gesture(a),fall=a.down>0;
+  tumble(a,g.root,.158+.035*sin(b.anim.Gallop.time*TAU/.5));
+  const enemy=race.riders[a.attack?.target],bearing=enemy?clamp(atan2(enemy.s-a.s+.08,max(.5,abs(enemy.x-a.x))),-1,1):0;
+  g.body.position.set(.26*z.sign*z.power*cos(bearing),.13*z.power,.32*z.power*sin(bearing));
+  g.body.rotation.set(.206+.088*q-.61*a.hurt-.08*z.draw-.28*z.power,-.23*side+z.sign*((.32-bearing)*z.power-.33*z.draw),
+    -.098*side+.67*a.hurt*a.hitSide-.88*z.power*z.sign,'YXZ');
+  for(let j=0;j<2;j++){
+   const k=j*2-1,u=z.sign===k?1:0;
+   g.legs[j].rotation.set(-.43-.12*k+.39*fall,-.14*k,k*(.485+.41*fall+.42*u*z.power));
+   g.arms[j].rotation.set(-.89+.86*z.power*u-.41*z.draw*u,0,k*(.04+1.14*z.power*u+1.22*z.draw*u+.56*fall));
+  }
+  b.cape(t,q,side);
+  b.band.visible=b.rein.visible=b.decor.visible=d<23;
+  if(d<25){
+   b.root.updateMatrixWorld(true);
+   for(const {k,draw} of b.lines){
+    const p=b.root.worldToLocal(b.seat.localToWorld(V(k*.21,.365,.55)));
+    const e=b.root.worldToLocal(b.head.localToWorld(V(k*.121,-.344,.179)));
+    const c=p.clone().lerp(e,.36),u=p.clone().lerp(e,.69);c.x=.23*k;u.x=.21*k;u.y-=.067;c.y-=.15;draw(p,c,u,e);
    }
   }
-  pos.needsUpdate=true;
- }
- for(const p of sparks)if(p.o.visible){
-  p.age+=dt;p.o.visible=p.age<p.span;p.v.y-=10*dt;p.o.position.addScaledVector(p.v,dt);p.o.position.z-=speed*.87*dt;p.o.material.opacity=1-p.age/p.span;
- }
- for(const e of labels)if(!e.el.hidden){
-  e.age+=dt;
-  const f=e.age/.69,pt=at(s+e.dist,e.x,2.71+f*1.31).project(camera);
-  if(f>=1||pt.z>=1){e.el.hidden=true;continue}
-  e.el.style.left=(50+pt.x*50)+'%';e.el.style.top=(50-pt.y*50)+'%';e.el.style.opacity=1-smooth(.38,1,f);
  }
 }
-function renderCombat(msg){
- const c=combat,a=duel,battle=a&&!a.defeat;
- $('duelbar').hidden=!battle;$('journey').hidden=!!battle;
- $('health').style.transform='scaleX('+c.hp/100+')';put('hpLeft',c.hp);
- $('focus').style.transform='scaleX('+c.focus/100+')';put('focn',floor(c.focus)+'%');
- const ready=c.focus>=100;
- $('styleHud').classList.toggle('ready',ready);$('touchUlt').classList.toggle('ready',ready);
- const cd=c.air?'回马':c.airCool>0?Math.ceil(c.airCool)+'s':'离鞍';
- put('touchFly',cd);put('flyLabel',cd);
- if(battle){
-  put('opName',a.def.name);put('gateLeft','距关 '+max(0,Math.ceil(a.def.gate-s))+' 米');
-  $('opHealth').style.transform='scaleX('+a.hp/a.def.life+')';
-  $('duelbar').classList.toggle('danger',a.wind>0);
-  let mode=a.shield?'重甲 · 换式破防':a.opening>0?'破绽 · 趁势追击':a.range>7?'远距 · 归鸿':'近身 · 饮霞';
-  if(a.wind>0){
-   const danger=a.lanes.some(l=>abs(l-x)<laneWidth(a));
-   mode='敌袭　'+a.wind.toFixed(1)+' 秒';
-   if(danger&&!c.air&&!c.ult)msg=onGlass()?'移出红带或离鞍':'移出红带 · 按 K 离鞍闪避';
-   else if(!danger)mode='已避开 · 等待反击';
-  }else if(a.braced){
-   mode='招式被识破';
-   msg=onGlass()?'换式或离鞍破防':'按 E 换式或 K 离鞍破防';
-  }else if(!msg&&ready)msg=onGlass()?'绝技已满 · 点按绝技':'按 L 释放「'+schools[c.style].ult+'」';
-  else if(!msg&&a.def.gate-s<98)msg='关门将至 · 速决';
-  put('opStatus',mode);
+function drawTags(){
+ const p=race.player,left=race.nearby(p,-1),right=race.nearby(p,1),placed=[];
+ for(const [i,b] of pack.entries()){
+  const r=race.riders[i+1],el=b.label,d=r.s-s,side=r.x<p.x?-1:1;
+  const available=(r===left||r===right)&&!p.down&&!p.evade&&alt<.52;
+  const threat=r.attack?.target===0&&!r.attack.fired&&abs(d)<1.6&&abs(r.x-x)<2.3&&!p.down;
+  const enabled=state==='ride'&&!r.down&&d> -2.74&&d<24&&b.root.visible&&r.finish===null;
+  if(!enabled||(!available&&!threat&&(d<-.28||d>2&&(left||right)&&abs(r.x-x)<3.4))){el.hidden=true;continue}
+  const pt=at(r.s,r.x,3.12+r.height).project(camera);
+  if(pt.z>1||abs(pt.x)>.99||abs(pt.y)>.99){el.hidden=true;continue}
+  let cx=width*(.5+.5*pt.x),cy=height*(.5-.5*pt.y);
+  const important=available||threat;
+  const dist=onGlass()?43:71;
+  if(!important&&placed.some(it=>abs(cx-it[0])<dist&&abs(cy-it[1])<29)){el.hidden=true;continue}
+  placed.push([cx,cy]);
+  cx=clamp(cx,22,width-22);cy=clamp(cy,height*.21,height*.7);
+  if(important)cy+=onGlass()?5:9;
+  const cap=threat?(onGlass()?'俯身':'L 闪'):available?(onGlass()?(side<0?'左击':'右击'):(side<0?'J 左击':'K 右击')):r.name;
+  if(el.firstChild.textContent!==cap)el.firstChild.textContent=cap;
+  el.hidden=false;el.className='tag'+(threat?' incoming':available?' near':'');
+  el.style.transform='translate('+round(cx)+'px,'+round(cy)+'px) translate(-50%,-100%)';
+  el.style.opacity=important?1:clamp(1-d/29,.17,.88);
+  el.children[1].style.setProperty('--seat',r.balance/3*100+'%');
  }
- return msg;
+}
+function impactDust(a,b,fall){
+ const pos=at(s+(b.s-s)*.62,mix(a.x,b.x,.65),1.91);
+ for(let i=0;i<(fall?5:2);i++)kickDust(pos.clone().add(V(rand(-.12,.12),rand(-.18,.12),0)),.16);
+ for(let i=0;i<9;i++){
+  const p=grit[shardId++%grit.length];p.o.visible=true;p.life=rand(.16,.37);p.a=0;p.o.position.copy(pos);
+  p.v.set(rand(-4.1,4.1),rand(-.7,3.2),-speed+rand(-4,4));p.o.scale.set(.012,.018,.058);
+  p.o.material=i%3?lightGold:strap;
+ }
+}
+function poseRider(q,t){
+ const p=race.player,h=gesture(p),k=h.sign,punch=h.power,crouch=sin(PI*clamp(p.evade/.61));
+ const energy=p.boost>.1||p.sprinting?.08:0;
+ const inner=state==='home'?1:state==='intro'?1-smooth(0,1.4,modeTime):0;
+ const y=hips.position.y;tumble(p,hips,y);
+ // 肩、腰朝向并行的对手。这里仅改变骨骼朝向，马的坐标始终由赛道模拟产生。
+ const b=race.riders[p.attack?.target];
+ let angle=0;
+ if(b){
+  const local=mount.worldToLocal(at(b.s,b.x,2.1+b.height));
+  angle=clamp(atan2(local.z,max(.21,abs(local.x))),-.96,.96);
+ }
+ torso.rotation.order='YXZ';
+ torso.rotation.x+=energy+.79*crouch-p.hurt*.65-.39*punch-.065*inner;
+ torso.rotation.y+=k*((.07-angle)*punch-.48*h.draw)-.21*inner;
+ torso.rotation.z+=k*(-.953*punch+.27*h.draw)+p.hurt*p.hitSide*.88;
+ neck.rotation.x+=-.39*crouch+.068*inner+.135*punch;
+ neck.rotation.y+=k*(.52*h.draw+.16*punch)+.63*inner;
+ for(const {k:side,seat} of riderLegs)seat.rotation.set(side===k?-.13*punch:0,-.1*side*punch,side*(p.down?.57:.034));
+ hips.position.x+=k*.113*punch*cos(angle);
+ hips.position.y+=.122*punch;
+ hips.position.z+=.154*punch*sin(angle);
+ torso.position.x=k*.121*punch*cos(angle);
+ torso.position.z=.012+(.19*sin(angle)+.05)*punch;
+ for(const hand of riderHands)bendArm(hand,h,crouch,q);
 }
