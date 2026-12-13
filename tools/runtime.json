@@ -1,0 +1,30 @@
+{
+  "files": {
+    "fonts/OFL.txt": "d7bdb1cee215b689e23c2f95672a6084c790542170648267a55114103d756a08",
+    "fonts/brush.font": "22aa9b859ae69f1bb06a57961e6bbd0bb98d205594baa427fda2bbdaa674bf72",
+    "models/steed.glb": "06e59ffa06c1f1d8a7d27428832877a8e7e5f75ff3ec8c4c5def95401dcc08e2",
+    "textures/armor.webp": "16b933e7fa9798f37638b85c819541e71298e85dff096b8328c300c1899d51b4",
+    "textures/brick.webp": "4c6022265bfadd22884a8dbfe65e678e7a76e11c6800f3fa15b7fa8a4a098d69",
+    "textures/crag.webp": "fe2b23c7ae6b6024bcab5ccf186fda561943294e06ed4c73ac625ad650203a19",
+    "textures/cragN.webp": "61559d4ca098dea9cbc3c8fb6577f8819bb3da8d70b7a39605b4b80d105fc141",
+    "textures/day.webp": "0df1a76067048ef5c59533641724161eefe777ccb54e6d839209751716b0a33a",
+    "textures/dirt.webp": "e17ce8c2ab792be22d1b66978a8b0f43bfdf118ed1f288173b1be1ad312d1d65",
+    "textures/dirtN.webp": "bd0806fac8f34685433a972c0c82b6453ca7468c7e1b678431dbaa4ee7f969cc",
+    "textures/evening.webp": "962b50746d01f104464c6f6c3dc9be269dfb199b71d88d1373292bef5d27b415",
+    "textures/leaves.webp": "639eccf6d02e55403bc716adba9e3ecd07ea9423e284bfa4c2eb78fa7bf02f7d",
+    "textures/pave.webp": "533a33c5c8b3a8ece4ee97725fac3464c5a114dd391f4f632a894d71c506d06b",
+    "textures/paveN.webp": "ab3d6b0a4ace3e3bbbb5d025b88ca542907b4f8e4967faf24ea5cd98c97c9eda",
+    "textures/reed.webp": "ca3cdece20b9d8414bb9333b918f9071fc0e5dcf649c7076e83393f378093784",
+    "textures/rock.webp": "e18f218f3462c85828fa0305f73ee9c53e608bf9b60ca447ab3cf3d892338294",
+    "textures/rockN.webp": "ff1f0e9d0abc846983dabbeac82eb6ad1fca62c3e45df47fbf4972af65008302",
+    "textures/slate.webp": "1cb0ca7af5ee2d581e7644f6bac32903ec9f98d34345578e8abe16374e5c0c73",
+    "textures/spray.webp": "0e03ed3352fe37754e37bdeee2368e37d21cdf53ef8dd931e3c994a193a2b617",
+    "textures/trunk.webp": "e270dd940ed197f47cde1ccec73920573e58aac34d08aa7b22ebe9a3a6b8d3e4",
+    "textures/weave.webp": "c8797502a1b2ca537d62051fc3576947c23108efb008abc9c4acb79bd20184c5",
+    "textures/wood.webp": "3a37f390a50c1ba21cb1807a6f2e74e18a0fd9f1e9e1bdf8d55cac3206e293cd",
+    "vendor/engine.js": "562763ee6d77536dc858a402301cb309f9624852b4d5647e9c35d0fa2d4cd8e1"
+  },
+  "name": "tachen-runtime-v1.zip",
+  "release": "runtime-v1",
+  "sha256": "5b657bda6511a253090c1ff7fc07fabb891546803f77d20b7fcc4cb5d5943198"
+}
